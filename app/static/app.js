@@ -3,6 +3,9 @@
 let registeredProducts = [];
 let registeredGtins = [];
 let registeredLines = [];
+let registeredBatches = [];
+window.registeredLines = registeredLines;
+window.registeredBatches = registeredBatches;
 let currentProductFormMode = "ADD"; // "ADD" or "EDIT"
 let currentProductFormId = "";
 let currentGtinFormMode = "ADD"; // "ADD" or "EDIT"
@@ -42,6 +45,9 @@ function setAuthSession(token, user, rememberMe = true) {
     const storage = rememberMe ? localStorage : sessionStorage;
     storage.setItem(AUTH_TOKEN_KEY, token);
     storage.setItem(AUTH_USER_KEY, JSON.stringify(user));
+    try {
+        document.cookie = `bt_sn_auth_token=${encodeURIComponent(token)}; path=/; SameSite=Lax`;
+    } catch (e) {}
 }
 
 function clearAuthSession() {
@@ -49,11 +55,55 @@ function clearAuthSession() {
     localStorage.removeItem(AUTH_USER_KEY);
     sessionStorage.removeItem(AUTH_TOKEN_KEY);
     sessionStorage.removeItem(AUTH_USER_KEY);
+    try {
+        document.cookie = "bt_sn_auth_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+    } catch (e) {}
 }
+
+// Sync existing session token to cookie for seamless browser file downloads
+try {
+    const existingToken = getAuthToken();
+    if (existingToken) {
+        document.cookie = `bt_sn_auth_token=${encodeURIComponent(existingToken)}; path=/; SameSite=Lax`;
+    }
+} catch (e) {}
 
 function isAuthenticated() {
     return !!getAuthToken();
 }
+
+// Universal authenticated file downloader for reports and exports
+window.downloadAuthenticatedFile = async function(url, defaultFilename) {
+    try {
+        const token = getAuthToken();
+        const headers = {};
+        if (token) headers["Authorization"] = `Bearer ${token}`;
+        const res = await fetch(url, { headers });
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            alert(`Download failed (${res.status}): ${err.detail || res.statusText}`);
+            return;
+        }
+        let filename = defaultFilename || "export.csv";
+        const disposition = res.headers.get("Content-Disposition");
+        if (disposition && disposition.indexOf("filename=") !== -1) {
+            const match = disposition.match(/filename=["']?([^"';]+)["']?/);
+            if (match && match[1]) filename = match[1];
+        }
+        const blob = await res.blob();
+        const blobUrl = window.URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.style.display = "none";
+        a.href = blobUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => window.URL.revokeObjectURL(blobUrl), 2000);
+    } catch (err) {
+        alert("Download error: " + err.message);
+    }
+};
 
 // Global fetch interceptor ensuring all API requests include 21 CFR Part 11 Bearer credentials
 const originalFetch = window.fetch;
@@ -1440,9 +1490,14 @@ async function loadBatches() {
         const res = await fetch("/api/v1/serialization/batches");
         if (res.ok) {
             const batches = await res.json();
+            registeredBatches = Array.isArray(batches) ? batches : [];
+            window.registeredBatches = registeredBatches;
             renderBatchList(batches);
             renderLiveBatches(batches);
             loadAllCounts();
+            if (typeof populateDispatchDropdowns === "function") populateDispatchDropdowns();
+            if (typeof populateUploadDropdowns === "function") populateUploadDropdowns();
+            if (typeof populateReconFilterDropdowns === "function") populateReconFilterDropdowns();
         }
     } catch (e) {
         console.error("Failed to load batches", e);
@@ -1465,10 +1520,15 @@ async function loadLines() {
     try {
         const res = await fetch("/api/v1/lines");
         if (res.ok) {
-            registeredLines = await res.json();
+            const linesData = await res.json();
+            registeredLines = Array.isArray(linesData) ? linesData : [];
+            window.registeredLines = registeredLines;
             populateLineDropdown();
             renderLineList(registeredLines);
             populateIoLineDropdown();
+            if (typeof populateDispatchDropdowns === "function") populateDispatchDropdowns();
+            if (typeof populateUploadDropdowns === "function") populateUploadDropdowns();
+            if (typeof populateReconFilterDropdowns === "function") populateReconFilterDropdowns();
         }
     } catch (e) {
         console.error("Failed to load packaging lines", e);
@@ -1885,6 +1945,8 @@ function switchView(viewId) {
         loadAllCounts();
     } else if (viewId === "view-line-list") {
         loadLines();
+        if (!registeredBatches || registeredBatches.length === 0) loadBatches();
+        if (typeof window.switchLineTab === "function") window.switchLineTab("overview");
     } else if (viewId === "view-line-io") {
         populateIoForm();
     } else if (viewId === "view-sn-import") {
@@ -4166,6 +4228,8 @@ function resetLineForm() {
     const idInput = document.getElementById("line-id-input");
     const nameInput = document.getElementById("line-name-input");
     const plantInput = document.getElementById("line-plant-input");
+    const descInput = document.getElementById("line-desc-input");
+    const l2NameInput = document.getElementById("line-l2name-input");
     const protoSelect = document.getElementById("line-protocol-select");
     const apiInput = document.getElementById("line-api-endpoint");
     const msg = document.getElementById("line-form-msg");
@@ -4173,6 +4237,8 @@ function resetLineForm() {
     if (idInput) { idInput.value = ""; idInput.readOnly = false; }
     if (nameInput) nameInput.value = "";
     if (plantInput) plantInput.value = "TESTPLANT";
+    if (descInput) descInput.value = "";
+    if (l2NameInput) l2NameInput.value = "";
     if (protoSelect) protoSelect.value = "DIRECT_API";
     if (apiInput) apiInput.value = "";
     if (msg) { msg.textContent = ""; msg.className = "form-message"; }
@@ -4193,6 +4259,8 @@ async function handleLineSaveSubmit(e) {
     const lineId = (document.getElementById("line-id-input")?.value || "").trim().toUpperCase();
     const lineName = (document.getElementById("line-name-input")?.value || "").trim();
     const plant = document.getElementById("line-plant-input")?.value || "TESTPLANT";
+    const description = (document.getElementById("line-desc-input")?.value || "").trim();
+    const l2SystemName = (document.getElementById("line-l2name-input")?.value || "").trim();
     const protocol = document.getElementById("line-protocol-select")?.value || "DIRECT_API";
     const apiEndpoint = (document.getElementById("line-api-endpoint")?.value || "").trim();
     const activeRadio = document.querySelector('input[name="line-active"]:checked');
@@ -4207,6 +4275,8 @@ async function handleLineSaveSubmit(e) {
         line_id: lineId,
         name: lineName,
         plant: plant,
+        description: description || null,
+        l2_system_name: l2SystemName || null,
         io_protocol: protocol,
         api_endpoint: apiEndpoint || null,
         is_active: isActive
@@ -4249,13 +4319,63 @@ async function handleLineSaveSubmit(e) {
     }
 }
 
+// Sub-tab switcher in Line Management View
+window.switchLineTab = function(tabName) {
+    const tabs = ["overview", "dispatch", "responses", "recon", "logs"];
+    tabs.forEach(t => {
+        const el = document.getElementById(`line-tab-${t}`);
+        const btn = document.getElementById(`tab-btn-line-${t}`);
+        if (el) {
+            if (t === tabName) {
+                el.classList.remove("hidden");
+                el.style.display = "block";
+            } else {
+                el.classList.add("hidden");
+                el.style.display = "none";
+            }
+        }
+        if (btn) {
+            if (t === tabName) {
+                btn.classList.add("active");
+            } else {
+                btn.classList.remove("active");
+            }
+        }
+    });
+
+    try {
+        if (tabName === "overview") {
+            renderLineList(registeredLines);
+        } else if (tabName === "dispatch") {
+            populateDispatchDropdowns();
+            loadDispatches();
+        } else if (tabName === "responses") {
+            populateUploadDropdowns();
+            loadL2Responses();
+        } else if (tabName === "recon") {
+            populateReconFilterDropdowns();
+            loadReconciliations();
+        } else if (tabName === "logs") {
+            loadTransferLogs();
+        }
+    } catch (err) {
+        console.error("Error executing tab actions:", err);
+    }
+};
+
 function renderLineList(lines) {
     const tbody = document.getElementById("lines-list-body");
     if (!tbody) return;
     tbody.innerHTML = "";
 
+    // Update KPI counters
+    const totalLinesEl = document.getElementById("stat-total-lines");
+    const connectedLinesEl = document.getElementById("stat-connected-lines");
+    if (totalLinesEl) totalLinesEl.textContent = (lines || []).length;
+    let connectedCount = 0;
+
     if (!lines || lines.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="text-center">No packaging lines registered.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" class="text-center text-muted">No packaging lines registered.</td></tr>`;
         return;
     }
 
@@ -4263,34 +4383,44 @@ function renderLineList(lines) {
         const tr = document.createElement("tr");
         const proto = l.io_protocol || l.protocol || "DIRECT_API";
         const lineName = l.name || l.line_name || l.line_id;
+        const connStatus = l.connection_status || "UNKNOWN";
+        const l2Name = l.l2_system_name || "L2 PLC / Gateway";
+
+        if (connStatus === "ONLINE") connectedCount++;
 
         let protoBadge = "badge-info";
-        if (proto === "SHARED_FOLDER") protoBadge = "badge-warning";
-        if (proto === "SFTP") protoBadge = "badge-primary";
+        if (proto === "NETWORK_SHARED_FOLDER" || proto === "SHARED_FOLDER") protoBadge = "badge-warning";
+        else if (proto === "SFTP") protoBadge = "badge-primary";
+        else if (proto === "MANUAL_FILE_EXCHANGE") protoBadge = "badge-secondary";
 
-        let dest = "N/A";
-        if (proto === "DIRECT_API") {
-            dest = l.api_endpoint || `http://127.0.0.1:8000/api/v1/l2/mock-controller/${l.line_id.toLowerCase()}`;
-        } else if (proto === "SHARED_FOLDER") {
-            dest = l.shared_folder_path || `l2_io/shared_folder/${l.line_id.toLowerCase()}`;
-        } else if (proto === "SFTP") {
-            dest = `${l.sftp_user || 'line_op'}@${l.sftp_host || 'sftp.local'}:${l.sftp_drop_folder || '/var/drop'}`;
-        }
+        let connBadge = "badge-secondary";
+        if (connStatus === "ONLINE") connBadge = "badge-success";
+        else if (connStatus === "OFFLINE" || connStatus === "ERROR") connBadge = "badge-danger";
+
+        const lastComm = l.last_comm_time ? new Date(l.last_comm_time).toLocaleString() : "Never";
+        const lastTransfer = l.last_transfer_time ? new Date(l.last_transfer_time).toLocaleString() : "None";
 
         tr.innerHTML = `
-            <td><strong>${l.line_id}</strong></td>
+            <td><strong>${escapeHtml(l.line_id)}</strong></td>
             <td>${escapeHtml(lineName)}</td>
             <td>${escapeHtml(l.plant)}</td>
-            <td><span class="badge ${protoBadge}">${proto}</span></td>
-            <td><code style="font-size:0.8rem;">${escapeHtml(dest)}</code></td>
+            <td><span class="badge ${protoBadge}">${escapeHtml(proto)}</span></td>
+            <td><span style="font-size:0.82rem; color:#475569;">${escapeHtml(l2Name)}</span></td>
+            <td><span class="badge ${connBadge}" id="conn-badge-${l.line_id}">${escapeHtml(connStatus)}</span></td>
             <td><span class="badge ${l.is_active ? 'badge-success' : 'badge-secondary'}">${l.is_active ? 'ACTIVE' : 'INACTIVE'}</span></td>
-            <td>
-                <button class="btn secondary-btn btn-sm" onclick="window.configureLineIo('${l.line_id}')">Configure I/O</button>
-                <button class="btn primary-btn btn-sm" onclick="window.testLineConnectivity('${l.line_id}')" style="margin-left: 4px;">Test Route</button>
+            <td style="font-size:0.78rem; color:#64748b;">${lastComm}</td>
+            <td style="font-size:0.78rem; color:#64748b;">${lastTransfer}</td>
+            <td style="white-space: nowrap;">
+                <button class="btn secondary-btn btn-sm" onclick="window.configureLineIo('${l.line_id}')">Configure</button>
+                <button class="btn primary-btn btn-sm" onclick="window.testLineConnectivity('${l.line_id}')" style="margin-left: 4px;">Test</button>
+                ${(proto === "SHARED_FOLDER" || proto === "NETWORK_SHARED_FOLDER" || proto === "SFTP") ? 
+                    `<button class="btn secondary-btn btn-sm" onclick="window.pollLineSharedFolder('${l.line_id}')" style="margin-left: 4px;" title="Scan inbound folder">Poll</button>` : ''}
             </td>
         `;
         tbody.appendChild(tr);
     });
+
+    if (connectedLinesEl) connectedLinesEl.textContent = connectedCount;
 }
 
 function populateIoLineDropdown() {
@@ -4323,52 +4453,99 @@ function populateIoForm(preselectedLineId) {
     const line = registeredLines.find(l => l.line_id === targetLineId);
     if (!line) return;
 
-    const proto = line.io_protocol || line.protocol || "DIRECT_API";
+    let proto = line.io_protocol || line.protocol || "DIRECT_API";
+    if (proto === "SHARED_FOLDER") proto = "NETWORK_SHARED_FOLDER";
     const protoSel = document.getElementById("io-select-protocol");
     if (protoSel) protoSel.value = proto;
 
     toggleIoPanels(proto);
 
-    // Populate paths & endpoints
+    // Populate Direct API settings
+    const dirBase = document.getElementById("io-direct-baseurl");
+    const dirEndpoint = document.getElementById("io-direct-endpoint");
+    const dirMethod = document.getElementById("io-direct-method");
+    const dirAuth = document.getElementById("io-direct-auth-type");
+    const dirUser = document.getElementById("io-direct-username");
+    const dirToken = document.getElementById("io-direct-token");
+    const dirConnTimeout = document.getElementById("io-direct-conntimeout");
+    const dirReqTimeout = document.getElementById("io-direct-reqtimeout");
+    const dirRetries = document.getElementById("io-direct-retries");
+
+    if (dirBase) dirBase.value = line.api_base_url || "";
+    if (dirEndpoint) dirEndpoint.value = line.api_endpoint || `/api/v1/l2/mock-controller/${line.line_id.toLowerCase()}`;
+    if (dirMethod) dirMethod.value = line.api_method || "POST";
+    if (dirAuth) dirAuth.value = line.api_auth_type || "NONE";
+    if (dirUser) dirUser.value = line.api_username || "";
+    if (dirToken) dirToken.value = line.api_token || "";
+    if (dirConnTimeout) dirConnTimeout.value = line.connection_timeout || 10;
+    if (dirReqTimeout) dirReqTimeout.value = line.request_timeout || 30;
+    if (dirRetries) dirRetries.value = line.retry_count !== undefined ? line.retry_count : 3;
+
+    // Populate Network Shared Folder settings
+    const sharedBase = document.getElementById("io-shared-basepath");
     const sharedOut = document.getElementById("io-shared-path");
     const sharedIn = document.getElementById("io-shared-inbound");
-    if (sharedOut) sharedOut.value = line.shared_folder_path || `l2_io/shared_folder/${line.line_id.toLowerCase()}/outbound`;
-    if (sharedIn) sharedIn.value = line.sftp_inbound_folder || `l2_io/shared_folder/${line.line_id.toLowerCase()}/inbound`;
+    const sharedProc = document.getElementById("io-shared-proc");
+    const sharedErr = document.getElementById("io-shared-err");
+    const sharedPoll = document.getElementById("io-shared-poll");
 
+    if (sharedBase) sharedBase.value = line.shared_folder_path || `l2_io/shared_folder/${line.line_id.toLowerCase()}`;
+    if (sharedOut) sharedOut.value = line.shared_folder_path ? `${line.shared_folder_path}/outbound` : `l2_io/shared_folder/${line.line_id.toLowerCase()}/outbound`;
+    if (sharedIn) sharedIn.value = line.inbound_folder_path || `l2_io/shared_folder/${line.line_id.toLowerCase()}/inbound`;
+    if (sharedProc) sharedProc.value = line.processed_folder_path || `l2_io/shared_folder/${line.line_id.toLowerCase()}/processed`;
+    if (sharedErr) sharedErr.value = line.error_folder_path || `l2_io/shared_folder/${line.line_id.toLowerCase()}/error`;
+    if (sharedPoll) sharedPoll.value = line.polling_interval || 60;
+
+    // Populate SFTP settings
     const sftpHost = document.getElementById("io-sftp-host");
     const sftpPort = document.getElementById("io-sftp-port");
     const sftpUser = document.getElementById("io-sftp-user");
+    const sftpAuthMethod = document.getElementById("io-sftp-auth-method");
     const sftpPass = document.getElementById("io-sftp-pass");
+    const sftpKey = document.getElementById("io-sftp-key");
     const sftpDrop = document.getElementById("io-sftp-drop");
     const sftpIn = document.getElementById("io-sftp-inbound");
+    const sftpProc = document.getElementById("io-sftp-proc");
+    const sftpErr = document.getElementById("io-sftp-err");
+    const sftpPoll = document.getElementById("io-sftp-poll");
 
     if (sftpHost) sftpHost.value = line.sftp_host || "sftp.pharma.local";
     if (sftpPort) sftpPort.value = line.sftp_port || 22;
     if (sftpUser) sftpUser.value = line.sftp_user || `${line.line_id.toLowerCase()}_op`;
+    if (sftpAuthMethod) sftpAuthMethod.value = line.sftp_auth_method || "PASSWORD";
     if (sftpPass) sftpPass.value = line.sftp_password || "";
+    if (sftpKey) sftpKey.value = line.sftp_key || "";
     if (sftpDrop) sftpDrop.value = line.sftp_drop_folder || `/var/drop/${line.line_id.toLowerCase()}/outbound`;
     if (sftpIn) sftpIn.value = line.sftp_inbound_folder || `/var/drop/${line.line_id.toLowerCase()}/inbound`;
-
-    const directApi = document.getElementById("io-direct-endpoint");
-    if (directApi) directApi.value = line.api_endpoint || `http://127.0.0.1:8000/api/v1/l2/mock-controller/${line.line_id.toLowerCase()}`;
+    if (sftpProc) sftpProc.value = line.sftp_processed_folder || `/var/drop/${line.line_id.toLowerCase()}/processed`;
+    if (sftpErr) sftpErr.value = line.sftp_error_folder || `/var/drop/${line.line_id.toLowerCase()}/error`;
+    if (sftpPoll) sftpPoll.value = line.polling_interval || 60;
 
     const msg = document.getElementById("io-form-msg");
     if (msg) { msg.textContent = ""; msg.className = "form-message"; }
 }
 
-function toggleIoPanels(protocol) {
+window.toggleIoPanels = function(protocol) {
+    const pDirect = document.getElementById("io-panel-direct");
     const pShared = document.getElementById("io-panel-shared");
     const pSftp = document.getElementById("io-panel-sftp");
-    const pDirect = document.getElementById("io-panel-direct");
+    const pManual = document.getElementById("io-panel-manual");
 
+    if (pDirect) pDirect.classList.add("hidden");
     if (pShared) pShared.classList.add("hidden");
     if (pSftp) pSftp.classList.add("hidden");
-    if (pDirect) pDirect.classList.add("hidden");
+    if (pManual) pManual.classList.add("hidden");
 
-    if (protocol === "SHARED_FOLDER" && pShared) pShared.classList.remove("hidden");
-    else if (protocol === "SFTP" && pSftp) pSftp.classList.remove("hidden");
-    else if (pDirect) pDirect.classList.remove("hidden");
-}
+    if (protocol === "NETWORK_SHARED_FOLDER" || protocol === "SHARED_FOLDER") {
+        if (pShared) pShared.classList.remove("hidden");
+    } else if (protocol === "SFTP") {
+        if (pSftp) pSftp.classList.remove("hidden");
+    } else if (protocol === "MANUAL_FILE_EXCHANGE") {
+        if (pManual) pManual.classList.remove("hidden");
+    } else {
+        if (pDirect) pDirect.classList.remove("hidden");
+    }
+};
 
 async function handleLineIoSaveSubmit(e) {
     e.preventDefault();
@@ -4379,21 +4556,38 @@ async function handleLineIoSaveSubmit(e) {
     const msg = document.getElementById("io-form-msg");
 
     const payload = {
-        io_protocol: protocol
+        io_protocol: protocol,
+        config_status: "CONFIGURED"
     };
 
     if (protocol === "DIRECT_API") {
+        payload.api_base_url = document.getElementById("io-direct-baseurl")?.value.trim() || null;
         payload.api_endpoint = document.getElementById("io-direct-endpoint")?.value.trim() || null;
-    } else if (protocol === "SHARED_FOLDER") {
+        payload.api_method = document.getElementById("io-direct-method")?.value || "POST";
+        payload.api_auth_type = document.getElementById("io-direct-auth-type")?.value || "NONE";
+        payload.api_username = document.getElementById("io-direct-username")?.value.trim() || null;
+        payload.api_token = document.getElementById("io-direct-token")?.value.trim() || null;
+        payload.connection_timeout = parseInt(document.getElementById("io-direct-conntimeout")?.value || "10", 10);
+        payload.request_timeout = parseInt(document.getElementById("io-direct-reqtimeout")?.value || "30", 10);
+        payload.retry_count = parseInt(document.getElementById("io-direct-retries")?.value || "3", 10);
+    } else if (protocol === "NETWORK_SHARED_FOLDER" || protocol === "SHARED_FOLDER") {
         payload.shared_folder_path = document.getElementById("io-shared-path")?.value.trim() || null;
-        payload.sftp_inbound_folder = document.getElementById("io-shared-inbound")?.value.trim() || null;
+        payload.inbound_folder_path = document.getElementById("io-shared-inbound")?.value.trim() || null;
+        payload.processed_folder_path = document.getElementById("io-shared-proc")?.value.trim() || null;
+        payload.error_folder_path = document.getElementById("io-shared-err")?.value.trim() || null;
+        payload.polling_interval = parseInt(document.getElementById("io-shared-poll")?.value || "60", 10);
     } else if (protocol === "SFTP") {
         payload.sftp_host = document.getElementById("io-sftp-host")?.value.trim() || null;
         payload.sftp_port = parseInt(document.getElementById("io-sftp-port")?.value || "22", 10);
         payload.sftp_user = document.getElementById("io-sftp-user")?.value.trim() || null;
+        payload.sftp_auth_method = document.getElementById("io-sftp-auth-method")?.value || "PASSWORD";
         payload.sftp_password = document.getElementById("io-sftp-pass")?.value || null;
+        payload.sftp_key = document.getElementById("io-sftp-key")?.value || null;
         payload.sftp_drop_folder = document.getElementById("io-sftp-drop")?.value.trim() || null;
         payload.sftp_inbound_folder = document.getElementById("io-sftp-inbound")?.value.trim() || null;
+        payload.sftp_processed_folder = document.getElementById("io-sftp-proc")?.value.trim() || null;
+        payload.sftp_error_folder = document.getElementById("io-sftp-err")?.value.trim() || null;
+        payload.polling_interval = parseInt(document.getElementById("io-sftp-poll")?.value || "60", 10);
     }
 
     if (msg) {
@@ -4443,25 +4637,502 @@ window.testLineConnectivity = async function(lineId) {
     }
 
     try {
-        const res = await fetch(`/api/v1/lines/${encodeURIComponent(lineId)}/test-io`, {
+        const res = await fetch(`/api/v1/lines/${encodeURIComponent(lineId)}/test-connection`, {
             method: "POST"
         });
         const data = await res.json();
-        if (res.ok) {
-            alert(`[CONNECTION SUCCESS]\nLine: ${data.line_id} (${data.line_name})\nProtocol: ${data.io_protocol}\nStatus: ${data.status}\nMessage: ${data.message}`);
+        const badge = document.getElementById(`conn-badge-${lineId}`);
+        if (badge) {
+            badge.textContent = data.connection_status || "ONLINE";
+            badge.className = `badge ${data.connection_status === 'ONLINE' ? 'badge-success' : 'badge-danger'}`;
+        }
+
+        if (data.status === "success") {
+            alert(`[CONNECTION SUCCESS]\nLine: ${data.line_id}\nProtocol: ${data.protocol}\nStatus: ${data.connection_status}\nMessage: ${data.message}`);
             if (msg) {
                 msg.textContent = `Route Verified: ${data.message}`;
                 msg.className = "form-message success";
             }
+            loadLines();
         } else {
-            alert(`[CONNECTION ERROR]\n${data.detail || "Route unreachable."}`);
+            alert(`[CONNECTION TEST FAILED]\nLine: ${data.line_id}\nStatus: ${data.connection_status}\nMessage: ${data.message}`);
             if (msg) {
-                msg.textContent = `Test Failed: ${data.detail || "Unreachable"}`;
+                msg.textContent = `Test Failed: ${data.message}`;
                 msg.className = "form-message error";
             }
         }
     } catch (err) {
         alert("Connection test error: server unreachable.");
+    }
+};
+
+window.pollLineSharedFolder = async function(lineId) {
+    if (!lineId) return;
+    try {
+        const res = await fetch(`/api/v1/lines/${encodeURIComponent(lineId)}/poll-shared-folder`, {
+            method: "POST"
+        });
+        const data = await res.json();
+        alert(`[POLL RESULT]\nScanned files: ${data.scanned_count || 0}\nProcessed: ${data.processed_count || 0}\nErrors: ${data.error_count || 0}`);
+        loadLines();
+        loadL2Responses();
+        loadReconciliations();
+    } catch (err) {
+        alert("Error polling folder: " + err.message);
+    }
+};
+
+// ============================================================
+// Serial Dispatch Management Functions
+// ============================================================
+function populateDispatchDropdowns() {
+    const lineSel = document.getElementById("dispatch-select-line");
+    const batchSel = document.getElementById("dispatch-select-batch");
+    if (lineSel) {
+        lineSel.innerHTML = `<option value="" disabled selected>-- Select Line --</option>`;
+        (registeredLines || []).forEach(l => {
+            const opt = document.createElement("option");
+            opt.value = l.line_id;
+            const lineName = l.name || l.line_name || l.line_id;
+            const proto = l.io_protocol || l.protocol || "DIRECT_API";
+            opt.textContent = `${lineName} (${l.line_id}) - ${proto}`;
+            lineSel.appendChild(opt);
+        });
+    }
+    if (batchSel) {
+        batchSel.innerHTML = `<option value="" disabled selected>-- Select Batch --</option>`;
+        (registeredBatches || []).forEach(b => {
+            if (b.status !== "LOCKED" && b.status !== "CLOSED") {
+                const opt = document.createElement("option");
+                opt.value = b.batch_id;
+                opt.textContent = `${b.batch_id} (${b.lot_number || b.batch_id}) - Qty: ${b.quantity || 0}`;
+                batchSel.appendChild(opt);
+            }
+        });
+    }
+}
+
+window.handleSerialDispatchSubmit = async function(e) {
+    e.preventDefault();
+    const lineId = document.getElementById("dispatch-select-line")?.value;
+    const batchId = document.getElementById("dispatch-select-batch")?.value;
+    const quantity = parseInt(document.getElementById("dispatch-quantity")?.value || "100", 10);
+    const formatType = document.getElementById("dispatch-format")?.value || "CSV";
+    const msg = document.getElementById("dispatch-form-msg");
+
+    if (!lineId) return alert("Please select a target Packaging Line.");
+    if (!batchId) return alert("Please select a production Batch.");
+
+    if (msg) {
+        msg.textContent = "Preparing serial numbers and executing dispatch...";
+        msg.className = "form-message";
+    }
+
+    try {
+        const res = await fetch("/api/v1/lines/dispatch", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                line_id: lineId,
+                batch_id: batchId,
+                quantity: quantity,
+                format_type: formatType
+            })
+        });
+        const data = await res.json();
+        if (res.ok) {
+            if (msg) {
+                msg.textContent = `Dispatch successful! ${data.message} (File: ${data.file_name})`;
+                msg.className = "form-message success";
+            }
+            loadDispatches();
+            loadLines();
+        } else {
+            if (msg) {
+                msg.textContent = `Dispatch error: ${data.detail || "Failed to dispatch serials."}`;
+                msg.className = "form-message error";
+            }
+        }
+    } catch (err) {
+        if (msg) {
+            msg.textContent = `Dispatch failed: ${err.message}`;
+            msg.className = "form-message error";
+        }
+    }
+};
+
+window.loadDispatches = async function() {
+    const tbody = document.getElementById("dispatches-table-body");
+    if (!tbody) return;
+
+    try {
+        const res = await fetch("/api/v1/lines/dispatches");
+        const dispatches = await res.json();
+        tbody.innerHTML = "";
+
+        if (!res.ok || !Array.isArray(dispatches) || dispatches.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted">No serial dispatches recorded yet.</td></tr>`;
+            return;
+        }
+
+        dispatches.forEach(d => {
+            const tr = document.createElement("tr");
+            const ts = d.dispatched_at || d.created_at;
+            const timeStr = ts ? new Date(ts).toLocaleString() : "N/A";
+            tr.innerHTML = `
+                <td><code>${escapeHtml(d.dispatch_id)}</code></td>
+                <td><strong>${escapeHtml(d.line_id)}</strong></td>
+                <td>${escapeHtml(d.batch_id)}</td>
+                <td><strong>${d.quantity}</strong> units</td>
+                <td><code style="font-size:0.8rem;">${escapeHtml(d.file_name || 'N/A')}</code></td>
+                <td><span class="badge ${d.status === 'SENT' || d.status === 'READY_FOR_DOWNLOAD' ? 'badge-success' : 'badge-warning'}">${escapeHtml(d.status)}</span></td>
+                <td style="font-size:0.8rem; color:#64748b;">${timeStr}</td>
+                <td>
+                    <button type="button" class="btn primary-btn btn-sm" onclick="window.downloadAuthenticatedFile('/api/v1/lines/dispatch/${encodeURIComponent(d.dispatch_id)}/download', '${escapeHtml(d.file_name || 'dispatch.csv')}')">Download File</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center text-danger">Failed to load dispatch history.</td></tr>`;
+    }
+};
+
+// ============================================================
+// L2 Response Ingestion Functions
+// ============================================================
+function populateUploadDropdowns() {
+    const lineSel = document.getElementById("upload-select-line");
+    const batchSel = document.getElementById("upload-select-batch");
+    if (lineSel) {
+        lineSel.innerHTML = `<option value="" disabled selected>-- Select Line --</option>`;
+        (registeredLines || []).forEach(l => {
+            const opt = document.createElement("option");
+            opt.value = l.line_id;
+            const lineName = l.name || l.line_name || l.line_id;
+            opt.textContent = `${lineName} (${l.line_id})`;
+            lineSel.appendChild(opt);
+        });
+    }
+    if (batchSel) {
+        batchSel.innerHTML = `<option value="" disabled selected>-- Select Batch --</option>`;
+        (registeredBatches || []).forEach(b => {
+            const opt = document.createElement("option");
+            opt.value = b.batch_id;
+            opt.textContent = `${b.batch_id} (${b.lot_number || b.batch_id})`;
+            batchSel.appendChild(opt);
+        });
+    }
+}
+
+window.handleL2ResponseUpload = async function(e) {
+    e.preventDefault();
+    const lineId = document.getElementById("upload-select-line")?.value;
+    const batchId = document.getElementById("upload-select-batch")?.value;
+    const fileInput = document.getElementById("upload-file-input");
+    const msg = document.getElementById("upload-form-msg");
+
+    if (!lineId) return alert("Please select a Packaging Line.");
+    if (!batchId) return alert("Please select a production Batch.");
+    if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
+        return alert("Please choose an L2 response file.");
+    }
+
+    const file = fileInput.files[0];
+    const formData = new FormData();
+    formData.append("line_id", lineId);
+    formData.append("batch_id", batchId);
+    formData.append("file", file);
+
+    if (msg) {
+        msg.textContent = `Uploading and parsing ${file.name}...`;
+        msg.className = "form-message";
+    }
+
+    try {
+        const res = await fetch("/api/v1/lines/responses/upload", {
+            method: "POST",
+            body: formData
+        });
+        const data = await res.json();
+        if (res.ok) {
+            if (msg) {
+                msg.textContent = `Success! Imported ${data.total_records} records (Passed: ${data.passed_records}, Rejected: ${data.rejected_records}). Status: ${data.reconciliation_status}`;
+                msg.className = "form-message success";
+            }
+            fileInput.value = "";
+            loadL2Responses();
+            loadReconciliations();
+            loadBatches();
+        } else {
+            if (msg) {
+                msg.textContent = `Upload rejected: ${data.detail || "Failed to process file."}`;
+                msg.className = "form-message error";
+            }
+        }
+    } catch (err) {
+        if (msg) {
+            msg.textContent = `Upload error: ${err.message}`;
+            msg.className = "form-message error";
+        }
+    }
+};
+
+window.loadL2Responses = async function() {
+    const tbody = document.getElementById("responses-table-body");
+    if (!tbody) return;
+
+    try {
+        const res = await fetch("/api/v1/lines/responses");
+        const responses = await res.json();
+        tbody.innerHTML = "";
+
+        if (!res.ok || !Array.isArray(responses) || responses.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="11" class="text-center text-muted">No response files received yet.</td></tr>`;
+            return;
+        }
+
+        responses.forEach(r => {
+            const tr = document.createElement("tr");
+            const timeStr = r.created_at ? new Date(r.created_at).toLocaleString() : "N/A";
+            tr.innerHTML = `
+                <td><code>${escapeHtml(r.response_id)}</code></td>
+                <td><strong>${escapeHtml(r.line_id)}</strong></td>
+                <td>${escapeHtml(r.batch_id)}</td>
+                <td><code style="font-size:0.8rem;">${escapeHtml(r.file_name)}</code></td>
+                <td><span class="badge badge-secondary">${escapeHtml(r.source_type)}</span></td>
+                <td><strong>${r.total_records}</strong></td>
+                <td><span class="badge badge-success">${r.passed_records}</span></td>
+                <td><span class="badge badge-danger">${r.rejected_records}</span></td>
+                <td><span class="badge ${r.reconciliation_status === 'RECONCILED' ? 'badge-success' : 'badge-warning'}">${escapeHtml(r.reconciliation_status)}</span></td>
+                <td style="font-size:0.8rem; color:#64748b;">${timeStr}</td>
+                <td>
+                    <button class="btn secondary-btn btn-sm" onclick="window.viewResponseItems('${r.response_id}')">Preview</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="11" class="text-center text-danger">Failed to load response history.</td></tr>`;
+    }
+};
+
+window.viewResponseItems = async function(responseId) {
+    try {
+        const res = await fetch(`/api/v1/lines/responses/${encodeURIComponent(responseId)}`);
+        const data = await res.json();
+        const modal = document.getElementById("modal-response-preview");
+        const meta = document.getElementById("modal-response-meta");
+        const tbody = document.getElementById("modal-response-items-body");
+
+        if (meta) {
+            meta.innerHTML = `<strong>File:</strong> ${escapeHtml(data.file_name)} &bull; <strong>Line:</strong> ${data.line_id} &bull; <strong>Batch:</strong> ${data.batch_id} &bull; <strong>Total Records:</strong> ${data.total_records} (Passed: ${data.passed_records}, Rejected: ${data.rejected_records})`;
+        }
+        if (tbody) {
+            tbody.innerHTML = "";
+            (data.items_sample || []).forEach(item => {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td><code>${escapeHtml(item.serial_number)}</code></td>
+                    <td>${escapeHtml(item.gtin || 'N/A')}</td>
+                    <td><span class="badge ${item.print_status === 'PASSED' ? 'badge-success' : 'badge-danger'}">${escapeHtml(item.print_status)}</span></td>
+                    <td><span class="badge ${item.vision_status === 'PASSED' ? 'badge-success' : 'badge-danger'}">${escapeHtml(item.vision_status)}</span></td>
+                    <td>${escapeHtml(item.rejection_reason || '-')}</td>
+                    <td style="font-size:0.75rem; color:#64748b;">${item.scanned_at || '-'}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+        if (modal) modal.classList.remove("hidden");
+    } catch (err) {
+        alert("Failed to load response items: " + err.message);
+    }
+};
+
+// ============================================================
+// Reconciliation Dashboard Functions
+// ============================================================
+function populateReconFilterDropdowns() {
+    const lineSel = document.getElementById("recon-filter-line");
+    const batchSel = document.getElementById("recon-filter-batch");
+    if (lineSel && lineSel.options.length <= 1) {
+        (registeredLines || []).forEach(l => {
+            const opt = document.createElement("option");
+            opt.value = l.line_id;
+            const lineName = l.name || l.line_name || l.line_id;
+            opt.textContent = `${lineName} (${l.line_id})`;
+            lineSel.appendChild(opt);
+        });
+    }
+    if (batchSel && batchSel.options.length <= 1) {
+        (registeredBatches || []).forEach(b => {
+            const opt = document.createElement("option");
+            opt.value = b.batch_id;
+            opt.textContent = `${b.batch_id}`;
+            batchSel.appendChild(opt);
+        });
+    }
+}
+
+window.loadReconciliations = async function() {
+    const tbody = document.getElementById("recon-table-body");
+    if (!tbody) return;
+
+    const lineFilter = document.getElementById("recon-filter-line")?.value || "";
+    const batchFilter = document.getElementById("recon-filter-batch")?.value || "";
+    const statusFilter = document.getElementById("recon-filter-status")?.value || "";
+
+    let url = "/api/v1/lines/reconciliation?";
+    if (lineFilter) url += `line_id=${encodeURIComponent(lineFilter)}&`;
+    if (batchFilter) url += `batch_id=${encodeURIComponent(batchFilter)}&`;
+    if (statusFilter) url += `status=${encodeURIComponent(statusFilter)}&`;
+
+    try {
+        const res = await fetch(url);
+        const records = await res.json();
+        tbody.innerHTML = "";
+
+        let sumDispatched = 0, sumGood = 0, sumRejected = 0, sumMissing = 0, sumUnexpected = 0;
+
+        if (!res.ok || !Array.isArray(records) || records.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="11" class="text-center text-muted">No reconciliation records found.</td></tr>`;
+        } else {
+            records.forEach(r => {
+                sumDispatched += (r.total_dispatched || 0);
+                sumGood += (r.good_count || 0);
+                sumRejected += (r.rejected_count || 0);
+                sumMissing += (r.missing_count || 0);
+                sumUnexpected += (r.unexpected_count || 0);
+
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td><code>${escapeHtml(r.reconciliation_id)}</code></td>
+                    <td><strong>${escapeHtml(r.line_id)}</strong></td>
+                    <td>${escapeHtml(r.batch_id)}</td>
+                    <td><strong>${r.total_dispatched}</strong></td>
+                    <td>${r.total_received}</td>
+                    <td><span class="badge badge-success">${r.good_count}</span></td>
+                    <td><span class="badge badge-danger">${r.rejected_count}</span></td>
+                    <td><span class="badge badge-warning">${r.missing_count}</span></td>
+                    <td><strong>${r.yield_percentage !== null ? r.yield_percentage.toFixed(1) + '%' : 'N/A'}</strong></td>
+                    <td><span class="badge ${r.status === 'RECONCILED' ? 'badge-success' : 'badge-warning'}">${escapeHtml(r.status)}</span></td>
+                    <td>
+                        <button class="btn secondary-btn btn-sm" onclick="window.viewReconciliationItems('${r.reconciliation_id}')">Details</button>
+                        <button type="button" class="btn primary-btn btn-sm" onclick="window.downloadAuthenticatedFile('/api/v1/lines/reconciliation/${encodeURIComponent(r.reconciliation_id)}/export', 'reconciliation_${r.reconciliation_id}.csv')" style="margin-left:4px;">CSV</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Update dashboard KPI cards
+        const mDisp = document.getElementById("recon-metric-dispatched");
+        const mGood = document.getElementById("recon-metric-good");
+        const mRej = document.getElementById("recon-metric-rejected");
+        const mMiss = document.getElementById("recon-metric-missing");
+        const mUnexp = document.getElementById("recon-metric-unexpected");
+        const mYield = document.getElementById("recon-metric-yield");
+        const statOverallYield = document.getElementById("stat-overall-yield");
+
+        if (mDisp) mDisp.textContent = sumDispatched;
+        if (mGood) mGood.textContent = sumGood;
+        if (mRej) mRej.textContent = sumRejected;
+        if (mMiss) mMiss.textContent = sumMissing;
+        if (mUnexp) mUnexp.textContent = sumUnexpected;
+
+        const totalHandled = sumGood + sumRejected;
+        const overallYieldPct = totalHandled > 0 ? ((sumGood / totalHandled) * 100).toFixed(1) + '%' : '100.0%';
+        if (mYield) mYield.textContent = overallYieldPct;
+        if (statOverallYield) statOverallYield.textContent = overallYieldPct;
+
+    } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="11" class="text-center text-danger">Failed to load reconciliation records.</td></tr>`;
+    }
+};
+
+window.viewReconciliationItems = async function(reconciliationId) {
+    try {
+        const res = await fetch(`/api/v1/lines/reconciliation/${encodeURIComponent(reconciliationId)}`);
+        const data = await res.json();
+        const modal = document.getElementById("modal-recon-detail");
+        const summary = document.getElementById("modal-recon-summary");
+        const tbody = document.getElementById("modal-recon-items-body");
+        const exportBtn = document.getElementById("modal-recon-export-btn");
+
+        if (summary) {
+            summary.innerHTML = `
+                <div style="display:flex; gap:16px; flex-wrap:wrap; font-weight:600; color:#1e3a8a;">
+                    <span>Line: ${data.line_id}</span>
+                    <span>Batch: ${data.batch_id}</span>
+                    <span>Dispatched: ${data.total_dispatched}</span>
+                    <span>Good: ${data.good_count}</span>
+                    <span>Rejected: ${data.rejected_count}</span>
+                    <span>Missing: ${data.missing_count}</span>
+                    <span>Yield: ${data.yield_percentage !== null ? data.yield_percentage.toFixed(1) + '%' : 'N/A'}</span>
+                </div>
+            `;
+        }
+        if (exportBtn) {
+            exportBtn.onclick = () => {
+                window.downloadAuthenticatedFile(`/api/v1/lines/reconciliation/${encodeURIComponent(reconciliationId)}/export`, `reconciliation_${reconciliationId}.csv`);
+            };
+        }
+        if (tbody) {
+            tbody.innerHTML = "";
+            (data.items || []).forEach(item => {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td><code>${escapeHtml(item.serial_number)}</code></td>
+                    <td><span class="badge ${item.is_good ? 'badge-success' : (item.is_rejected ? 'badge-danger' : 'badge-warning')}">${escapeHtml(item.category)}</span></td>
+                    <td>${item.is_good ? '✓' : '-'}</td>
+                    <td>${item.is_rejected ? '✗' : '-'}</td>
+                    <td>${escapeHtml(item.rejection_reason || '-')}</td>
+                    <td style="font-size:0.75rem; color:#64748b;">${item.l2_timestamp || '-'}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+        if (modal) modal.classList.remove("hidden");
+    } catch (err) {
+        alert("Failed to load reconciliation items: " + err.message);
+    }
+};
+
+// ============================================================
+// Integration & Transfer Logs Functions
+// ============================================================
+window.loadTransferLogs = async function() {
+    const tbody = document.getElementById("transfer-logs-table-body");
+    if (!tbody) return;
+
+    try {
+        const res = await fetch("/api/v1/lines/transfer-logs");
+        const logs = await res.json();
+        tbody.innerHTML = "";
+
+        if (!res.ok || !Array.isArray(logs) || logs.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="9" class="text-center text-muted">No file transfer logs recorded yet.</td></tr>`;
+            return;
+        }
+
+        logs.forEach(l => {
+            const tr = document.createElement("tr");
+            const timeStr = l.created_at ? new Date(l.created_at).toLocaleString() : "N/A";
+            tr.innerHTML = `
+                <td style="font-size:0.8rem; color:#64748b;">${timeStr}</td>
+                <td><strong>${escapeHtml(l.line_id)}</strong></td>
+                <td><span class="badge ${l.direction === 'OUTBOUND' ? 'badge-info' : 'badge-primary'}">${escapeHtml(l.direction)}</span></td>
+                <td><span class="badge badge-secondary">${escapeHtml(l.protocol)}</span></td>
+                <td><code style="font-size:0.8rem;">${escapeHtml(l.file_name || 'N/A')}</code></td>
+                <td><span class="badge ${l.status === 'SUCCESS' ? 'badge-success' : 'badge-danger'}">${escapeHtml(l.status)}</span></td>
+                <td>${l.records_count}</td>
+                <td>${l.duration_ms} ms</td>
+                <td style="font-size:0.8rem; color:#475569;">${escapeHtml(l.error_details || 'Completed successfully')}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="9" class="text-center text-danger">Failed to load transfer logs.</td></tr>`;
     }
 };
 

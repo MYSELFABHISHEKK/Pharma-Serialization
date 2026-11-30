@@ -2,8 +2,9 @@ import os
 import time
 import logging
 import uuid
-from fastapi import APIRouter, HTTPException, Depends, Header, status, Response
-from typing import List, Optional
+from fastapi import APIRouter, HTTPException, Depends, Header, status, Response, UploadFile, File, Form, Query
+from fastapi.responses import FileResponse, PlainTextResponse
+from typing import List, Optional, Dict, Any
 from sqlalchemy.orm import Session
 from sqlalchemy import text, desc
 
@@ -13,7 +14,10 @@ from app.models.serial import SerialResponse, SerialStatusUpdate
 from app.models.sgtin import SGTINGenerateRequest
 from app.models.gtin_store import GTINStoreCreate, GTINStoreResponse
 from app.models.audit_log import AuditLogResponse
-from app.models.line import PackagingLineCreate, PackagingLineResponse, PackagingLineUpdate
+from app.models.line import (
+    PackagingLineCreate, PackagingLineResponse, PackagingLineUpdate,
+    SerialDispatchRequest, SerialDispatchResponse, L2DirectCallbackPayload
+)
 from app.models.code_pool import CodePoolImportRequest, CodePoolStatsResponse
 
 from app.repositories.product_repository import ProductRepository
@@ -23,7 +27,13 @@ from app.repositories.sgtin_repository import SGTINRepository
 from app.repositories.gtin_repository import GTINRepository
 from app.repositories.line_repository import LineRepository
 from app.repositories.code_pool_repository import CodePoolRepository
-from app.models.db_models import AuditLog, Serial, Batch, PackagingLine, CodePool, User
+from app.models.db_models import (
+    AuditLog, Serial, Batch, PackagingLine, CodePool, User,
+    SerialDispatch, SerialDispatchItem, L2Response, L2ResponseItem,
+    ReconciliationRecord, ReconciliationItem, FileTransferLog
+)
+from app.services.l2_communication_service import L2CommunicationService
+from app.services.reconciliation_engine import ReconciliationEngine
 from app.models.auth import (
     SignUpRequest, LoginRequest, UserResponse, AuthResponse, DemoUser,
     RoleResponse, RoleCreateRequest, RoleUpdateRequest,
@@ -381,17 +391,6 @@ def list_lines(
 ):
     return LineRepository.list_all(db)
 
-@router.get("/lines/{line_id}", response_model=PackagingLineResponse, tags=["Lines"])
-def get_line(
-    line_id: str, 
-    db: Session = Depends(get_db),
-    current_user: User = Depends(require_permission("lines", "view"))
-):
-    line = LineRepository.get_by_id(db, line_id)
-    if not line:
-        raise HTTPException(status_code=404, detail=f"Packaging line '{line_id}' not found.")
-    return line
-
 @router.put("/lines/{line_id}", response_model=PackagingLineResponse, tags=["Lines"])
 def update_line(
     line_id: str, 
@@ -447,6 +446,506 @@ def test_line_io(
         "message": msg,
         "details": details
     }
+
+@router.delete("/lines/{line_id}", tags=["Lines"])
+def delete_line(
+    line_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("lines", "edit"))
+):
+    line = LineRepository.get_by_id(db, line_id)
+    if not line:
+        raise HTTPException(status_code=404, detail=f"Packaging line '{line_id}' not found.")
+    line.is_active = False
+    db.commit()
+    AuditLogRepository.log(
+        db,
+        event_type="DEACTIVATE_LINE",
+        table_name="packaging_lines",
+        record_id=line.line_id,
+        previous_value={"is_active": True},
+        updated_value={"is_active": False}
+    )
+    db.commit()
+    return {"status": "success", "message": f"Line '{line_id}' deactivated."}
+
+@router.post("/lines/{line_id}/test-connection", tags=["Lines"])
+def test_line_connection(
+    line_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("lines", "test_io"))
+):
+    return L2CommunicationService.test_connection(db, line_id)
+
+@router.post("/lines/dispatch", tags=["Lines"])
+def dispatch_serials(
+    request: SerialDispatchRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("lines", "edit"))
+):
+    line = LineRepository.get_by_id(db, request.line_id)
+    if not line:
+        raise HTTPException(status_code=404, detail=f"Packaging line '{request.line_id}' not found.")
+    
+    batch = BatchRepository.get_by_id(db, request.batch_id)
+    if not batch:
+        raise HTTPException(status_code=404, detail=f"Batch '{request.batch_id}' not found.")
+    
+    if batch.status in ["LOCKED", "CLOSED", "RECONCILED"]:
+        raise HTTPException(
+            status_code=400, 
+            detail=f"Cannot dispatch serials to batch '{batch.batch_id}' because it is in '{batch.status}' state."
+        )
+
+    # Check available serials for this batch
+    serials = db.query(Serial).filter(
+        Serial.batch_id == batch.batch_id,
+        Serial.status == "GENERATED"
+    ).limit(request.quantity).all()
+
+    if len(serials) < request.quantity:
+        # If batch does not have enough GENERATED serials, check if we need to auto-generate or raise error
+        total_in_batch = db.query(Serial).filter(Serial.batch_id == batch.batch_id).count()
+        if total_in_batch == 0:
+            # Auto-generate serials for the batch using SerializationService
+            try:
+                SerializationService.execute_batch_serialization(db, batch.batch_id)
+                serials = db.query(Serial).filter(
+                    Serial.batch_id == batch.batch_id,
+                    Serial.status == "GENERATED"
+                ).limit(request.quantity).all()
+            except Exception as e:
+                logger.error(f"Auto serial generation failed: {e}")
+        
+        if len(serials) == 0:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Batch '{request.batch_id}' has no available GENERATED serial numbers for dispatch."
+            )
+
+    try:
+        dispatch_record = L2CommunicationService.dispatch_serials(
+            db=db,
+            line_id=request.line_id,
+            batch_id=request.batch_id,
+            quantity=len(serials),
+            format_type=request.format_type or "CSV",
+            serials=serials
+        )
+        return {
+            "status": "success",
+            "dispatch_id": dispatch_record.dispatch_id,
+            "line_id": dispatch_record.line_id,
+            "batch_id": dispatch_record.batch_id,
+            "quantity": dispatch_record.quantity,
+            "file_name": dispatch_record.file_name,
+            "dispatch_status": dispatch_record.status,
+            "protocol": line.io_protocol,
+            "message": f"Successfully prepared and dispatched {len(serials)} serial numbers via {line.io_protocol}."
+        }
+    except Exception as e:
+        logger.error(f"Serial dispatch failed: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Serial dispatch error: {str(e)}")
+
+@router.get("/lines/dispatches", tags=["Lines"])
+def list_dispatches(
+    line_id: Optional[str] = Query(None),
+    batch_id: Optional[str] = Query(None),
+    status: Optional[str] = Query(None),
+    limit: int = Query(50),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("lines", "view"))
+):
+    q = db.query(SerialDispatch)
+    if line_id:
+        q = q.filter(SerialDispatch.line_id == line_id)
+    if batch_id:
+        q = q.filter(SerialDispatch.batch_id == batch_id)
+    if status:
+        q = q.filter(SerialDispatch.status == status)
+    dispatches = q.order_by(desc(SerialDispatch.created_at)).limit(limit).all()
+    return [
+        {
+            "dispatch_id": d.dispatch_id,
+            "line_id": d.line_id,
+            "batch_id": d.batch_id,
+            "gtin": d.gtin,
+            "quantity": d.quantity,
+            "file_name": d.file_name,
+            "file_format": d.file_format,
+            "file_path": d.file_path,
+            "status": d.status,
+            "created_at": d.created_at,
+            "dispatched_at": d.dispatched_at,
+            "error_message": d.error_message
+        }
+        for d in dispatches
+    ]
+
+@router.get("/lines/dispatch/{dispatch_id}/download", tags=["Lines"])
+def download_dispatch_file(
+    dispatch_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("lines", "view"))
+):
+    dispatch = db.query(SerialDispatch).filter(SerialDispatch.dispatch_id == dispatch_id).first()
+    if not dispatch:
+        raise HTTPException(status_code=404, detail=f"Dispatch '{dispatch_id}' not found.")
+    
+    if not dispatch.file_path or not os.path.exists(dispatch.file_path):
+        raise HTTPException(status_code=404, detail=f"Dispatch file '{dispatch.file_name}' not found on server disk.")
+    
+    file_fmt = getattr(dispatch, "file_format", None) or getattr(dispatch, "format_type", None) or ("CSV" if (dispatch.file_name or "").lower().endswith(".csv") else "TXT")
+    media_type = "text/csv" if file_fmt.upper() == "CSV" else "text/plain"
+    return FileResponse(
+        path=dispatch.file_path,
+        filename=dispatch.file_name,
+        media_type=media_type
+    )
+
+@router.post("/lines/responses/upload", tags=["Lines"])
+async def upload_l2_response(
+    line_id: str = Form(...),
+    batch_id: str = Form(...),
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("lines", "edit"))
+):
+    line = LineRepository.get_by_id(db, line_id)
+    if not line:
+        raise HTTPException(status_code=404, detail=f"Packaging line '{line_id}' not found.")
+    
+    batch = BatchRepository.get_by_id(db, batch_id)
+    if not batch:
+        raise HTTPException(status_code=404, detail=f"Batch '{batch_id}' not found.")
+
+    allowed_exts = (".csv", ".txt", ".tsv", ".json")
+    if not any(file.filename.lower().endswith(ext) for ext in allowed_exts):
+        raise HTTPException(status_code=400, detail=f"Invalid file extension. Supported formats: CSV, TXT, TSV, JSON.")
+
+    content_bytes = await file.read()
+    if not content_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+
+    try:
+        content_str = content_bytes.decode("utf-8")
+    except UnicodeDecodeError:
+        content_str = content_bytes.decode("latin-1")
+
+    # Save to staging/inbound directory
+    upload_dir = os.path.join("l2_io", "manual_uploads", line_id.lower())
+    os.makedirs(upload_dir, exist_ok=True)
+    staged_path = os.path.join(upload_dir, file.filename)
+    with open(staged_path, "wb") as f:
+        f.write(content_bytes)
+
+    try:
+        response_record = L2CommunicationService.process_inbound_response(
+            db=db,
+            line_id=line_id,
+            batch_id=batch_id,
+            file_name=file.filename,
+            file_path=staged_path,
+            content_str=content_str,
+            source_type="MANUAL_UPLOAD"
+        )
+        if getattr(response_record, "status", None) == "DUPLICATE_IGNORED":
+            raise HTTPException(status_code=400, detail=getattr(response_record, "message", "Response file has already been processed."))
+
+        return {
+            "status": "success",
+            "message": "Response file processed and reconciliation completed.",
+            "response_id": response_record.response_id,
+            "line_id": response_record.line_id,
+            "batch_id": response_record.batch_id,
+            "file_name": response_record.file_name,
+            "total_records": response_record.total_records,
+            "passed_records": response_record.passed_records,
+            "rejected_records": response_record.rejected_records,
+            "failed_records": getattr(response_record, "failed_records", 0),
+            "duplicate_records": getattr(response_record, "duplicate_records", 0),
+            "reconciliation_status": response_record.reconciliation_status
+        }
+    except HTTPException:
+        raise
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except Exception as e:
+        logger.error(f"Inbound upload processing failed: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Failed to process L2 response: {str(e)}")
+
+@router.get("/lines/responses", tags=["Lines"])
+def list_l2_responses(
+    line_id: Optional[str] = Query(None),
+    batch_id: Optional[str] = Query(None),
+    limit: int = Query(50),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("lines", "view"))
+):
+    q = db.query(L2Response)
+    if line_id:
+        q = q.filter(L2Response.line_id == line_id)
+    if batch_id:
+        q = q.filter(L2Response.batch_id == batch_id)
+    records = q.order_by(desc(L2Response.created_at)).limit(limit).all()
+    return [
+        {
+            "response_id": r.response_id,
+            "line_id": r.line_id,
+            "batch_id": r.batch_id,
+            "file_name": getattr(r, "file_name", getattr(r, "response_file_name", "")),
+            "source_type": getattr(r, "source_type", getattr(r, "communication_method", "")),
+            "total_records": getattr(r, "total_records", getattr(r, "total_records_received", 0)),
+            "passed_records": getattr(r, "passed_records", getattr(r, "successful_records", 0)),
+            "rejected_records": getattr(r, "rejected_records", 0),
+            "reconciliation_status": getattr(r, "reconciliation_status", getattr(r, "import_status", "UNKNOWN")),
+            "created_at": r.created_at,
+            "error_message": getattr(r, "error_message", getattr(r, "error_log", None))
+        }
+        for r in records
+    ]
+
+@router.get("/lines/responses/{response_id}", tags=["Lines"])
+def get_l2_response_details(
+    response_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("lines", "view"))
+):
+    response = db.query(L2Response).filter(L2Response.response_id == response_id).first()
+    if not response:
+        raise HTTPException(status_code=404, detail=f"L2 Response '{response_id}' not found.")
+    
+    items = db.query(L2ResponseItem).filter(L2ResponseItem.response_id == response_id).limit(100).all()
+    return {
+        "response_id": response.response_id,
+        "line_id": response.line_id,
+        "batch_id": response.batch_id,
+        "file_name": response.file_name,
+        "source_type": response.source_type,
+        "total_records": response.total_records,
+        "passed_records": response.passed_records,
+        "rejected_records": response.rejected_records,
+        "reconciliation_status": response.reconciliation_status,
+        "created_at": response.created_at,
+        "items_sample": [
+            {
+                "serial_number": item.serial_number,
+                "gtin": item.gtin,
+                "print_status": item.print_status,
+                "vision_status": item.vision_status,
+                "rejection_reason": item.rejection_reason,
+                "scanned_at": item.scanned_at
+            }
+            for item in items
+        ]
+    }
+
+@router.post("/l2/inbound/callback", tags=["L2 Direct Interface"])
+def direct_api_callback(
+    payload: L2DirectCallbackPayload,
+    authorization: Optional[str] = Header(None),
+    x_api_key: Optional[str] = Header(None),
+    db: Session = Depends(get_db)
+):
+    """Direct system-to-system webhook for L2 controllers to deliver production results."""
+    line = LineRepository.get_by_id(db, payload.line_id)
+    if not line:
+        raise HTTPException(status_code=404, detail=f"Line '{payload.line_id}' not found.")
+    
+    # Optional token verification if line is configured with token
+    if line.api_token:
+        provided_token = None
+        if authorization and authorization.startswith("Bearer "):
+            provided_token = authorization.split("Bearer ")[1].strip()
+        elif x_api_key:
+            provided_token = x_api_key
+        
+        if provided_token != line.api_token:
+            raise HTTPException(status_code=401, detail="Invalid direct API authorization token.")
+
+    # Convert records into CSV/JSON format for ingestion
+    import json
+    records_data = [r.model_dump() for r in payload.records]
+    content_str = json.dumps(records_data)
+    file_name = f"callback_{payload.line_id}_{int(time.time())}.json"
+
+    try:
+        response_record = L2CommunicationService.process_inbound_response(
+            db=db,
+            line_id=payload.line_id,
+            batch_id=payload.batch_id,
+            file_name=file_name,
+            file_path=f"l2_io/callbacks/{file_name}",
+            content_str=content_str,
+            source_type="DIRECT_API_CALLBACK"
+        )
+        return {
+            "status": "ACK",
+            "message": "Records received and reconciled successfully.",
+            "response_id": response_record.response_id,
+            "line_id": payload.line_id,
+            "batch_id": payload.batch_id,
+            "records_received": len(payload.records),
+            "reconciliation_status": response_record.reconciliation_status
+        }
+    except Exception as e:
+        logger.error(f"Callback processing error: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Callback processing error: {str(e)}")
+
+@router.get("/lines/reconciliation", tags=["Reconciliation"])
+def list_reconciliation_records(
+    line_id: Optional[str] = Query(None),
+    batch_id: Optional[str] = Query(None),
+    status: Optional[str] = Query(None),
+    limit: int = Query(50),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("lines", "view"))
+):
+    q = db.query(ReconciliationRecord)
+    if line_id:
+        q = q.filter(ReconciliationRecord.line_id == line_id)
+    if batch_id:
+        q = q.filter(ReconciliationRecord.batch_id == batch_id)
+    if status:
+        q = q.filter(ReconciliationRecord.status == status)
+    records = q.order_by(desc(ReconciliationRecord.created_at)).limit(limit).all()
+    return [
+        {
+            "reconciliation_id": r.reconciliation_id,
+            "line_id": r.line_id,
+            "batch_id": r.batch_id,
+            "dispatch_id": r.dispatch_id,
+            "response_id": r.response_id,
+            "total_dispatched": r.total_dispatched,
+            "total_received": r.total_received,
+            "good_count": r.good_count,
+            "rejected_count": r.rejected_count,
+            "missing_count": r.missing_count,
+            "unexpected_count": r.unexpected_count,
+            "yield_percentage": r.yield_percentage,
+            "status": r.status,
+            "created_at": r.created_at
+        }
+        for r in records
+    ]
+
+@router.get("/lines/reconciliation/{reconciliation_id}", tags=["Reconciliation"])
+def get_reconciliation_details(
+    reconciliation_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("lines", "view"))
+):
+    recon = db.query(ReconciliationRecord).filter(ReconciliationRecord.reconciliation_id == reconciliation_id).first()
+    if not recon:
+        raise HTTPException(status_code=404, detail=f"Reconciliation '{reconciliation_id}' not found.")
+    
+    items = db.query(ReconciliationItem).filter(ReconciliationItem.reconciliation_id == reconciliation_id).all()
+    return {
+        "reconciliation_id": recon.reconciliation_id,
+        "line_id": recon.line_id,
+        "batch_id": recon.batch_id,
+        "dispatch_id": recon.dispatch_id,
+        "response_id": recon.response_id,
+        "total_dispatched": recon.total_dispatched,
+        "total_received": recon.total_received,
+        "good_count": recon.good_count,
+        "rejected_count": recon.rejected_count,
+        "missing_count": recon.missing_count,
+        "unexpected_count": recon.unexpected_count,
+        "yield_percentage": recon.yield_percentage,
+        "status": recon.status,
+        "created_at": recon.created_at,
+        "items": [
+            {
+                "serial_number": item.serial_number,
+                "category": item.category,
+                "is_good": item.is_good,
+                "is_rejected": item.is_rejected,
+                "rejection_reason": item.rejection_reason,
+                "l2_timestamp": item.l2_timestamp
+            }
+            for item in items
+        ]
+    }
+
+@router.get("/lines/reconciliation/{reconciliation_id}/export", tags=["Reconciliation"])
+def export_reconciliation_csv_endpoint(
+    reconciliation_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("lines", "view"))
+):
+    recon = db.query(ReconciliationRecord).filter(ReconciliationRecord.reconciliation_id == reconciliation_id).first()
+    if not recon:
+        raise HTTPException(status_code=404, detail=f"Reconciliation '{reconciliation_id}' not found.")
+    
+    csv_str = ReconciliationEngine.export_reconciliation_csv(db, reconciliation_id)
+    return PlainTextResponse(
+        content=csv_str,
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename=reconciliation_{reconciliation_id}.csv"}
+    )
+
+@router.get("/lines/transfer-logs", tags=["Lines"])
+def list_transfer_logs(
+    line_id: Optional[str] = Query(None),
+    protocol: Optional[str] = Query(None),
+    status: Optional[str] = Query(None),
+    limit: int = Query(50),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("lines", "view"))
+):
+    q = db.query(FileTransferLog)
+    if line_id:
+        q = q.filter(FileTransferLog.line_id == line_id)
+    if protocol:
+        q = q.filter(FileTransferLog.protocol == protocol)
+    if status:
+        q = q.filter(FileTransferLog.status == status)
+    logs = q.order_by(desc(FileTransferLog.timestamp)).limit(limit).all()
+    return [
+        {
+            "id": l.id,
+            "line_id": l.line_id,
+            "direction": l.direction,
+            "protocol": l.protocol,
+            "file_name": l.file_name,
+            "file_size": l.file_size,
+            "status": l.status,
+            "error_message": l.error_message,
+            "retry_attempt": l.retry_attempt,
+            "timestamp": l.timestamp,
+            "created_at": l.timestamp
+        }
+        for l in logs
+    ]
+
+@router.post("/lines/{line_id}/poll-shared-folder", tags=["Lines"])
+def poll_line_shared_folder(
+    line_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("lines", "edit"))
+):
+    """Triggers an immediate inbound scan of the packaging line's network shared folder or SFTP directory."""
+    results = L2CommunicationService.poll_shared_folder(db, line_id)
+    return {
+        "status": "success",
+        "line_id": line_id,
+        "scanned_count": len(results),
+        "processed_count": sum(1 for r in results if r.get("status") == "SUCCESS"),
+        "error_count": sum(1 for r in results if r.get("status") == "FAILED"),
+        "details": results
+    }
+
+@router.get("/lines/{line_id}", response_model=PackagingLineResponse, tags=["Lines"])
+def get_line(
+    line_id: str, 
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("lines", "view"))
+):
+    line = LineRepository.get_by_id(db, line_id)
+    if not line:
+        raise HTTPException(status_code=404, detail=f"Packaging line '{line_id}' not found.")
+    return line
 
 # ----------------- Code Pool Reservoir Endpoints -----------------
 @router.post("/code-pool/import", tags=["Code Pool"])

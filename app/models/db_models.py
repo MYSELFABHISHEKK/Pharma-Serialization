@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Integer, Boolean, ForeignKey, JSON, DateTime, UniqueConstraint, Float
+from sqlalchemy import Column, String, Integer, Boolean, ForeignKey, JSON, DateTime, UniqueConstraint, Float, Text
 from app.core.database import Base
 
 class Product(Base):
@@ -122,17 +122,271 @@ class PackagingLine(Base):
     line_id = Column(String, primary_key=True, index=True)
     name = Column(String, nullable=False) # e.g. "Blister Line 1"
     plant = Column(String, nullable=False)
-    io_protocol = Column(String, default="DIRECT_API") # DIRECT_API, SHARED_FOLDER, SFTP
-    shared_folder_path = Column(String, nullable=True)
+    description = Column(String, nullable=True) # Production line description
+    io_protocol = Column(String, default="DIRECT_API") # SFTP, NETWORK_SHARED_FOLDER, MANUAL_FILE_EXCHANGE, DIRECT_API
+    l2_system_name = Column(String, nullable=True, default="Generic L2") # e.g. "Optel LineMaster", "Systech Guardian", "Antares"
+    connection_status = Column(String, default="DISCONNECTED") # CONNECTED, DISCONNECTED, ERROR, AWAITING_RESPONSE
+    config_status = Column(String, default="CONFIGURED") # CONFIGURED, DRAFT, PENDING_TEST
+    last_comm_time = Column(String, nullable=True)
+    last_transfer_time = Column(String, nullable=True)
+    last_recon_status = Column(String, nullable=True)
+
+    # Shared Folder Configuration
+    shared_folder_path = Column(String, nullable=True) # Outbound folder path
+    inbound_folder_path = Column(String, nullable=True) # Inbound folder path
+    processed_folder_path = Column(String, nullable=True) # Processed archive path
+    error_folder_path = Column(String, nullable=True) # Error archive path
+
+    # SFTP Configuration
     sftp_host = Column(String, nullable=True)
     sftp_port = Column(Integer, default=22)
     sftp_user = Column(String, nullable=True)
     sftp_password = Column(String, nullable=True)
-    sftp_drop_folder = Column(String, nullable=True)
-    sftp_inbound_folder = Column(String, nullable=True)
+    sftp_key = Column(Text, nullable=True) # Private key content or path
+    sftp_auth_method = Column(String, default="PASSWORD") # PASSWORD or KEY
+    sftp_drop_folder = Column(String, nullable=True) # Remote Outbound Directory
+    sftp_inbound_folder = Column(String, nullable=True) # Remote Inbound Directory
+    sftp_processed_folder = Column(String, nullable=True)
+    sftp_error_folder = Column(String, nullable=True)
+    sftp_host_key_check = Column(Boolean, default=True)
+
+    # Direct API Configuration
+    api_base_url = Column(String, nullable=True)
     api_endpoint = Column(String, nullable=True)
+    api_method = Column(String, default="POST")
+    api_auth_type = Column(String, default="NONE") # NONE, BEARER, BASIC, API_KEY
+    api_username = Column(String, nullable=True)
+    api_token = Column(String, nullable=True)
+    connection_timeout = Column(Integer, default=10)
+    request_timeout = Column(Integer, default=30)
+    retry_count = Column(Integer, default=3)
+    polling_interval = Column(Integer, default=60) # Inbound polling in seconds
+
     is_active = Column(Boolean, default=True)
     created_at = Column(String, nullable=False)
+
+class SerialDispatch(Base):
+    __tablename__ = "serial_dispatches"
+
+    dispatch_id = Column(String(50), primary_key=True, index=True) # e.g. DSP-20261130-123456
+    message_id = Column(String(100), unique=True, index=True, nullable=False)
+    line_id = Column(String, ForeignKey("packaging_lines.line_id"), index=True, nullable=False)
+    product_id = Column(String, ForeignKey("products.product_id"), nullable=False)
+    gtin = Column(String(14), nullable=False)
+    batch_id = Column(String, ForeignKey("batches.batch_id"), index=True, nullable=False)
+    batch_lot = Column(String, nullable=False)
+    quantity_requested = Column(Integer, nullable=False)
+    quantity_dispatched = Column(Integer, nullable=False)
+    communication_method = Column(String, nullable=False) # SFTP, NETWORK_SHARED_FOLDER, MANUAL_FILE_EXCHANGE, DIRECT_API
+    outbound_file_name = Column(String, nullable=True)
+    file_path = Column(String, nullable=True)
+    api_reference = Column(String, nullable=True)
+    dispatch_timestamp = Column(String, nullable=False)
+    dispatch_status = Column(String, default="Sent", index=True) # Draft, Ready, Sent, Acknowledged, Failed, Partially Acknowledged, Cancelled
+    file_format = Column(String, default="CSV")
+    format_type = Column(String, default="CSV")
+    acknowledgement_status = Column(String, default="PENDING") # PENDING, ACKNOWLEDGED, NACK, TIMEOUT
+    acknowledgement_timestamp = Column(String, nullable=True)
+    initiated_by = Column(String, nullable=True)
+    error_message = Column(Text, nullable=True)
+    created_at = Column(String, nullable=False)
+
+    @property
+    def status(self):
+        return self.dispatch_status
+
+    @status.setter
+    def status(self, val):
+        self.dispatch_status = val
+
+    @property
+    def file_name(self):
+        return self.outbound_file_name
+
+class SerialDispatchItem(Base):
+    __tablename__ = "serial_dispatch_items"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    dispatch_id = Column(String(50), ForeignKey("serial_dispatches.dispatch_id"), index=True, nullable=False)
+    serial_number = Column(String(30), index=True, nullable=False)
+    sequence_number = Column(Integer, nullable=True)
+    gtin = Column(String(14), nullable=False)
+    packaging_tier = Column(String, default="Primary")
+    status = Column(String, default="DISPATCHED") # DISPATCHED, ACKNOWLEDGED, FAILED
+
+class L2Response(Base):
+    __tablename__ = "l2_responses"
+
+    response_id = Column(String(50), primary_key=True, index=True) # RSP-20261130-123456
+    line_id = Column(String, ForeignKey("packaging_lines.line_id"), index=True, nullable=False)
+    batch_id = Column(String, nullable=True, index=True)
+    original_dispatch_id = Column(String(50), nullable=True, index=True)
+    response_file_name = Column(String, nullable=True)
+    communication_method = Column(String, nullable=False) # SFTP, NETWORK_SHARED_FOLDER, MANUAL_FILE_EXCHANGE, DIRECT_API
+    total_records_received = Column(Integer, default=0)
+    successful_records = Column(Integer, default=0)
+    failed_records = Column(Integer, default=0)
+    rejected_records = Column(Integer, default=0)
+    unrecognized_records = Column(Integer, default=0)
+    duplicate_records = Column(Integer, default=0)
+    processing_timestamp = Column(String, nullable=False)
+    import_status = Column(String, default="SUCCESS", index=True) # SUCCESS, PARTIAL, FAILED, DUPLICATE_IGNORED
+    raw_content = Column(Text, nullable=True)
+    error_log = Column(Text, nullable=True)
+    processed_by = Column(String, nullable=True)
+    created_at = Column(String, nullable=False)
+
+    @property
+    def file_name(self):
+        return self.response_file_name
+
+    @file_name.setter
+    def file_name(self, value):
+        self.response_file_name = value
+
+    @property
+    def total_records(self):
+        return self.total_records_received
+
+    @total_records.setter
+    def total_records(self, value):
+        self.total_records_received = value
+
+    @property
+    def passed_records(self):
+        return self.successful_records
+
+    @passed_records.setter
+    def passed_records(self, value):
+        self.successful_records = value
+
+    @property
+    def source_type(self):
+        return self.communication_method
+
+    @property
+    def reconciliation_status(self):
+        return self.import_status
+
+    @property
+    def error_message(self):
+        return self.error_log
+
+class L2ResponseItem(Base):
+    __tablename__ = "l2_response_items"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    response_id = Column(String(50), ForeignKey("l2_responses.response_id"), index=True, nullable=False)
+    message_id = Column(String(100), nullable=True)
+    line_id = Column(String, nullable=True)
+    batch_lot = Column(String, nullable=True)
+    gtin = Column(String(14), nullable=True)
+    serial_number = Column(String(30), index=True, nullable=False)
+    sgtin = Column(String(50), nullable=True)
+    printing_status = Column(String, default="PASS") # PASS, FAIL, NOT_PRINTED
+    inspection_status = Column(String, default="VERIFIED") # VERIFIED, FAILED, NOT_INSPECTED
+    rejection_status = Column(String, default="GOOD") # GOOD, REJECTED, SAMPLE
+    processing_timestamp = Column(String, nullable=True)
+    error_code = Column(String, nullable=True)
+    error_description = Column(String, nullable=True)
+
+class ReconciliationRecord(Base):
+    __tablename__ = "reconciliation_records"
+
+    reconciliation_id = Column(String(50), primary_key=True, index=True) # REC-20261130-123456
+    line_id = Column(String, ForeignKey("packaging_lines.line_id"), index=True, nullable=False)
+    batch_id = Column(String, ForeignKey("batches.batch_id"), index=True, nullable=False)
+    dispatch_id = Column(String(50), nullable=True, index=True)
+    response_id = Column(String(50), nullable=True, index=True)
+    total_dispatched = Column(Integer, default=0)
+    total_reported = Column(Integer, default=0)
+    successfully_printed = Column(Integer, default=0)
+    successfully_verified = Column(Integer, default=0)
+    printing_failed = Column(Integer, default=0)
+    verification_failed = Column(Integer, default=0)
+    rejected = Column(Integer, default=0)
+    not_processed = Column(Integer, default=0)
+    missing_in_response = Column(Integer, default=0)
+    unexpected_serial = Column(Integer, default=0)
+    duplicate_response = Column(Integer, default=0)
+    batch_mismatch = Column(Integer, default=0)
+    gtin_mismatch = Column(Integer, default=0)
+    line_mismatch = Column(Integer, default=0)
+    reconciliation_status = Column(String, default="COMPLETE", index=True) # COMPLETE, PARTIAL, MISMATCH, PENDING_APPROVAL
+    yield_percentage = Column(Float, default=0.0)
+    initiated_by = Column(String, nullable=True)
+    approved_by = Column(String, nullable=True)
+    created_at = Column(String, nullable=False)
+
+    @property
+    def status(self):
+        return self.reconciliation_status
+
+    @status.setter
+    def status(self, val):
+        self.reconciliation_status = val
+
+    @property
+    def unexpected_count(self):
+        return self.unexpected_serial
+
+    @unexpected_count.setter
+    def unexpected_count(self, val):
+        self.unexpected_serial = val
+
+    @property
+    def total_received(self):
+        return self.total_reported
+
+    @property
+    def good_count(self):
+        return self.successfully_verified
+
+    @property
+    def rejected_count(self):
+        return self.rejected
+
+    @property
+    def missing_count(self):
+        return self.missing_in_response
+
+class ReconciliationItem(Base):
+    __tablename__ = "reconciliation_items"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    reconciliation_id = Column(String(50), ForeignKey("reconciliation_records.reconciliation_id"), index=True, nullable=False)
+    serial_number = Column(String(30), index=True, nullable=False)
+    gtin = Column(String(14), nullable=True)
+    batch_id = Column(String, nullable=True)
+    line_id = Column(String, nullable=True)
+    category = Column(String, nullable=False, index=True)
+    # Categories: Successfully Printed, Successfully Verified, Printing Failed,
+    # Verification Failed, Rejected, Not Processed, Missing in L2 Response,
+    # Unexpected Serial, Duplicate Response, Batch Mismatch, GTIN Mismatch, Line Mismatch
+    printing_status = Column(String, nullable=True)
+    inspection_status = Column(String, nullable=True)
+    rejection_status = Column(String, nullable=True)
+    final_status = Column(String, default="COMMITTED") # COMMITTED, REJECTED, AVAILABLE, INVESTIGATION
+    notes = Column(String, nullable=True)
+
+class FileTransferLog(Base):
+    __tablename__ = "file_transfer_logs"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    line_id = Column(String, nullable=True, index=True)
+    direction = Column(String, nullable=False) # OUTBOUND, INBOUND
+    protocol = Column(String, nullable=False) # SFTP, NETWORK_SHARED_FOLDER, MANUAL_FILE_EXCHANGE, DIRECT_API
+    file_name = Column(String, nullable=True)
+    file_size = Column(Integer, nullable=True)
+    status = Column(String, nullable=False) # SUCCESS, FAILED, RETRYING
+    error_message = Column(Text, nullable=True)
+    retry_attempt = Column(Integer, default=0)
+    timestamp = Column(String, nullable=False)
+
+    @property
+    def created_at(self):
+        return self.timestamp
+
 
 class CodePool(Base):
     __tablename__ = "code_pool"

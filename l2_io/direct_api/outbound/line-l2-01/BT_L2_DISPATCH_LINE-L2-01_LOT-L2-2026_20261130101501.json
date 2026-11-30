@@ -1,0 +1,27 @@
+{
+  "message_id": "MSG-DSP-20261130101501-5A81AC-LOT-L2-2026",
+  "plant_id": "TESTPLANT",
+  "line_id": "LINE-L2-01",
+  "batch_id": "SER-20261130-A42E7C",
+  "batch_lot": "LOT-L2-2026",
+  "product_name": "Paracetamol 500mg Tablets",
+  "gtin": "08901234567890",
+  "generated_at": "2026-11-30T10:15:01.387668+00:00",
+  "total_count": 2,
+  "serials": [
+    {
+      "sequence_number": 1,
+      "serial_number": "MKA8F5GNTJQ2R3",
+      "sgtin": "(01)08901234567890(21)MKA8F5GNTJQ2R3",
+      "packaging_tier": "Primary",
+      "expiry_date": "280101"
+    },
+    {
+      "sequence_number": 2,
+      "serial_number": "ZKA7RTW8FMS2PG",
+      "sgtin": "(01)08901234567890(21)ZKA7RTW8FMS2PG",
+      "packaging_tier": "Primary",
+      "expiry_date": "280101"
+    }
+  ]
+}

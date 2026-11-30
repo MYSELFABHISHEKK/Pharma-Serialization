@@ -1,5 +1,5 @@
 from typing import Optional, Callable
-from fastapi import Depends, HTTPException, Header, status
+from fastapi import Depends, HTTPException, Header, Query, Cookie, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -9,30 +9,38 @@ from app.services.rbac_service import RBACService
 
 
 def extract_auth_token(
-    authorization: Optional[str] = Header(None),
-    x_auth_token: Optional[str] = Header(None)
+    authorization: Optional[str] = None,
+    x_auth_token: Optional[str] = None,
+    token: Optional[str] = None,
+    bt_sn_auth_token: Optional[str] = None
 ) -> Optional[str]:
-    if authorization and authorization.startswith("Bearer "):
+    if authorization and isinstance(authorization, str) and authorization.startswith("Bearer "):
         return authorization.split("Bearer ")[1].strip()
-    if x_auth_token:
+    if x_auth_token and isinstance(x_auth_token, str):
         return x_auth_token.strip()
+    if token and isinstance(token, str):
+        return token.strip()
+    if bt_sn_auth_token and isinstance(bt_sn_auth_token, str):
+        return bt_sn_auth_token.strip()
     return None
 
 
 def get_current_user(
     authorization: Optional[str] = Header(None),
     x_auth_token: Optional[str] = Header(None),
+    token: Optional[str] = Query(None),
+    bt_sn_auth_token: Optional[str] = Cookie(None),
     db: Session = Depends(get_db)
 ) -> User:
-    token = extract_auth_token(authorization, x_auth_token)
-    if not token:
+    auth_token = extract_auth_token(authorization, x_auth_token, token, bt_sn_auth_token)
+    if not auth_token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Authentication required. Electronic signature/identity required under 21 CFR Part 11.",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    user = AuthService.validate_token(db, token)
+    user = AuthService.validate_token(db, auth_token)
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

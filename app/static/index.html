@@ -1236,7 +1236,7 @@
                             </div>
 
                             <div class="form-section-panel">
-                                <h4>1. Equipment & Line Metadata</h4>
+                                <h4>1. Equipment &amp; Line Metadata</h4>
                                 <div class="form-row">
                                     <div class="form-group flex-1">
                                         <label for="line-id-input"><span class="required-star">*</span> Packaging Line ID</label>
@@ -1254,17 +1254,28 @@
                                         </select>
                                     </div>
                                 </div>
+                                <div class="form-row mt-3">
+                                    <div class="form-group flex-1">
+                                        <label for="line-desc-input">Production Line Description</label>
+                                        <input type="text" id="line-desc-input" placeholder="e.g. High-speed thermoforming blister line with automated vision camera" autocomplete="off">
+                                    </div>
+                                    <div class="form-group flex-1">
+                                        <label for="line-l2name-input">L2 Controller / System Name</label>
+                                        <input type="text" id="line-l2name-input" placeholder="e.g. Antares Vision / IMA Life Controller Gateway" autocomplete="off">
+                                    </div>
+                                </div>
                             </div>
 
                             <div class="form-section-panel mt-4">
-                                <h4>2. Execution Pathway & State</h4>
+                                <h4>2. Execution Pathway &amp; State</h4>
                                 <div class="form-row">
                                     <div class="form-group flex-1">
                                         <label for="line-protocol-select"><span class="required-star">*</span> Primary Communication Protocol</label>
                                         <select id="line-protocol-select" required>
-                                            <option value="DIRECT_API" selected>Direct Interface (TCP/IP / API Direct)</option>
-                                            <option value="SHARED_FOLDER">Network Shared Folder (SMB/CIFS)</option>
-                                            <option value="SFTP">SFTP Interface (Secure Drop)</option>
+                                            <option value="DIRECT_API" selected>Direct Interface (REST API / HTTP)</option>
+                                            <option value="NETWORK_SHARED_FOLDER">Network Shared Folder (SMB/CIFS / UNC)</option>
+                                            <option value="SFTP">SFTP File Transfer (Secure Drop)</option>
+                                            <option value="MANUAL_FILE_EXCHANGE">Manual File Exchange (Download/Upload)</option>
                                         </select>
                                     </div>
                                     <div class="form-group flex-1">
@@ -1301,7 +1312,7 @@
                     <div class="card">
                         <div class="card-header">
                             <h3>Configure Communication Routes (Add I/O)</h3>
-                            <p>Setup Network Shared Folder directories, SFTP credentials, and Direct Controller Socket routes.</p>
+                            <p>Setup Network Shared Folder directories, SFTP credentials, Manual file exchange, and Direct Controller API routes.</p>
                         </div>
                         <form id="line-io-form" class="card-body" novalidate>
                             <div class="mandatory-alert">
@@ -1309,7 +1320,7 @@
                             </div>
 
                             <div class="form-section-panel">
-                                <h4>1. Target Packaging Line</h4>
+                                <h4>1. Target Packaging Line &amp; Protocol</h4>
                                 <div class="form-row">
                                     <div class="form-group flex-1">
                                         <label for="io-select-line"><span class="required-star">*</span> Select Packaging Line</label>
@@ -1318,34 +1329,108 @@
                                         </select>
                                     </div>
                                     <div class="form-group flex-1">
-                                        <label for="io-select-protocol"><span class="required-star">*</span> I/O Pathway Protocol</label>
-                                        <select id="io-select-protocol" required>
-                                            <option value="DIRECT_API" selected>Direct Interface (TCP/IP / API Direct)</option>
-                                            <option value="SHARED_FOLDER">Network Shared Folder</option>
-                                            <option value="SFTP">SFTP Interface</option>
+                                        <label for="io-select-protocol"><span class="required-star">*</span> Communication Protocol</label>
+                                        <select id="io-select-protocol" required onchange="window.toggleIoPanels(this.value)">
+                                            <option value="DIRECT_API" selected>Direct Interface (REST API / HTTP)</option>
+                                            <option value="NETWORK_SHARED_FOLDER">Network Shared Folder (SMB/CIFS / UNC)</option>
+                                            <option value="SFTP">SFTP File Transfer (Secure SSH Drop)</option>
+                                            <option value="MANUAL_FILE_EXCHANGE">Manual File Exchange (Download/Upload)</option>
                                         </select>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Panel: Shared Folder Config -->
-                            <div class="form-section-panel mt-4" id="io-panel-shared">
-                                <h4>2. Network Shared Folder Configuration (SMB / CIFS)</h4>
+                            <!-- Panel 1: Direct API Config -->
+                            <div class="form-section-panel mt-4" id="io-panel-direct">
+                                <h4>2. Direct Interface / REST API Settings</h4>
                                 <div class="form-row">
                                     <div class="form-group flex-1">
-                                        <label for="io-shared-path"><span class="required-star">*</span> Outbound Dispatch Folder (L3 ➔ L2)</label>
-                                        <input type="text" id="io-shared-path" placeholder="l2_io/shared_folder/line_01/outbound" autocomplete="off">
-                                        <small class="text-muted">Local or UNC network share path where L3 writes code payloads.</small>
+                                        <label for="io-direct-baseurl">API Base URL</label>
+                                        <input type="text" id="io-direct-baseurl" placeholder="http://192.168.1.100:8080" autocomplete="off">
                                     </div>
                                     <div class="form-group flex-1">
-                                        <label for="io-shared-inbound">Inbound Feedback Folder (L2 ➔ L3 Reconciliation)</label>
-                                        <input type="text" id="io-shared-inbound" placeholder="l2_io/shared_folder/line_01/inbound" autocomplete="off">
-                                        <small class="text-muted">Folder where L2 writes reconciliation summary feedback files.</small>
+                                        <label for="io-direct-endpoint"><span class="required-star">*</span> Level 2 Endpoint Path</label>
+                                        <input type="text" id="io-direct-endpoint" placeholder="/api/v1/l2/mock-controller/line-01" autocomplete="off">
+                                    </div>
+                                    <div class="form-group" style="width: 140px;">
+                                        <label for="io-direct-method">HTTP Method</label>
+                                        <select id="io-direct-method">
+                                            <option value="POST" selected>POST</option>
+                                            <option value="PUT">PUT</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="form-row mt-3">
+                                    <div class="form-group flex-1">
+                                        <label for="io-direct-auth-type">Authentication Type</label>
+                                        <select id="io-direct-auth-type">
+                                            <option value="NONE" selected>None / Local Subnet</option>
+                                            <option value="BEARER_TOKEN">Bearer Token</option>
+                                            <option value="API_KEY">API Key Header</option>
+                                            <option value="BASIC">Basic Auth</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group flex-1">
+                                        <label for="io-direct-username">API Username</label>
+                                        <input type="text" id="io-direct-username" placeholder="l2_operator" autocomplete="off">
+                                    </div>
+                                    <div class="form-group flex-1">
+                                        <label for="io-direct-token">API Token / Key</label>
+                                        <input type="password" id="io-direct-token" placeholder="••••••••" autocomplete="off">
+                                    </div>
+                                </div>
+                                <div class="form-row mt-3">
+                                    <div class="form-group flex-1">
+                                        <label for="io-direct-conntimeout">Connection Timeout (sec)</label>
+                                        <input type="number" id="io-direct-conntimeout" value="10" min="1" max="120">
+                                    </div>
+                                    <div class="form-group flex-1">
+                                        <label for="io-direct-reqtimeout">Request Timeout (sec)</label>
+                                        <input type="number" id="io-direct-reqtimeout" value="30" min="1" max="300">
+                                    </div>
+                                    <div class="form-group flex-1">
+                                        <label for="io-direct-retries">Retry Count</label>
+                                        <input type="number" id="io-direct-retries" value="3" min="0" max="10">
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Panel: SFTP Config -->
+                            <!-- Panel 2: Shared Folder Config -->
+                            <div class="form-section-panel mt-4 hidden" id="io-panel-shared">
+                                <h4>2. Network Shared Folder Configuration (SMB / CIFS / UNC)</h4>
+                                <div class="form-row">
+                                    <div class="form-group flex-1">
+                                        <label for="io-shared-basepath">Root Network Folder Path (UNC)</label>
+                                        <input type="text" id="io-shared-basepath" placeholder="\\PLANT-SERVER\BharatTraq_L2\Line01" autocomplete="off">
+                                    </div>
+                                    <div class="form-group flex-1">
+                                        <label for="io-shared-poll">Polling Interval (sec)</label>
+                                        <input type="number" id="io-shared-poll" value="60" min="5" max="3600">
+                                    </div>
+                                </div>
+                                <div class="form-row mt-3">
+                                    <div class="form-group flex-1">
+                                        <label for="io-shared-path"><span class="required-star">*</span> Outbound Dispatch Folder (L3 ➔ L2)</label>
+                                        <input type="text" id="io-shared-path" placeholder="l2_io/shared_folder/line_01/outbound" autocomplete="off">
+                                    </div>
+                                    <div class="form-group flex-1">
+                                        <label for="io-shared-inbound"><span class="required-star">*</span> Inbound Feedback Folder (L2 ➔ L3)</label>
+                                        <input type="text" id="io-shared-inbound" placeholder="l2_io/shared_folder/line_01/inbound" autocomplete="off">
+                                    </div>
+                                </div>
+                                <div class="form-row mt-3">
+                                    <div class="form-group flex-1">
+                                        <label for="io-shared-proc">Processed Archive Folder</label>
+                                        <input type="text" id="io-shared-proc" placeholder="l2_io/shared_folder/line_01/processed" autocomplete="off">
+                                    </div>
+                                    <div class="form-group flex-1">
+                                        <label for="io-shared-err">Error Quarantined Folder</label>
+                                        <input type="text" id="io-shared-err" placeholder="l2_io/shared_folder/line_01/error" autocomplete="off">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Panel 3: SFTP Config -->
                             <div class="form-section-panel mt-4 hidden" id="io-panel-sftp">
                                 <h4>2. SFTP Interface Connection Settings</h4>
                                 <div class="form-row">
@@ -1353,7 +1438,7 @@
                                         <label for="io-sftp-host"><span class="required-star">*</span> SFTP Host Name / IP</label>
                                         <input type="text" id="io-sftp-host" placeholder="sftp.pharma.local" autocomplete="off">
                                     </div>
-                                    <div class="form-group flex-1">
+                                    <div class="form-group" style="width: 100px;">
                                         <label for="io-sftp-port"><span class="required-star">*</span> Port</label>
                                         <input type="number" id="io-sftp-port" value="22">
                                     </div>
@@ -1362,36 +1447,70 @@
                                         <input type="text" id="io-sftp-user" placeholder="line01_operator" autocomplete="off">
                                     </div>
                                     <div class="form-group flex-1">
-                                        <label for="io-sftp-pass">Password / Private Key Passphrase</label>
-                                        <input type="password" id="io-sftp-pass" placeholder="••••••••" autocomplete="off">
+                                        <label for="io-sftp-auth-method">Auth Method</label>
+                                        <select id="io-sftp-auth-method">
+                                            <option value="PASSWORD" selected>Password</option>
+                                            <option value="SSH_KEY">SSH Private Key</option>
+                                        </select>
                                     </div>
                                 </div>
-                                <div class="form-row">
+                                <div class="form-row mt-3">
+                                    <div class="form-group flex-1">
+                                        <label for="io-sftp-pass">Password / Key Passphrase</label>
+                                        <input type="password" id="io-sftp-pass" placeholder="••••••••" autocomplete="off">
+                                    </div>
+                                    <div class="form-group flex-1">
+                                        <label for="io-sftp-key">SSH Private Key Path or Content</label>
+                                        <input type="password" id="io-sftp-key" placeholder="/etc/ssh/plant_l2.key" autocomplete="off">
+                                    </div>
+                                </div>
+                                <div class="form-row mt-3">
                                     <div class="form-group flex-1">
                                         <label for="io-sftp-drop"><span class="required-star">*</span> Remote Outbound Drop Folder</label>
                                         <input type="text" id="io-sftp-drop" placeholder="/var/drop/line_01/outbound" autocomplete="off">
                                     </div>
                                     <div class="form-group flex-1">
-                                        <label for="io-sftp-inbound">Remote Inbound Feedback Folder</label>
+                                        <label for="io-sftp-inbound"><span class="required-star">*</span> Remote Inbound Feedback Folder</label>
                                         <input type="text" id="io-sftp-inbound" placeholder="/var/drop/line_01/inbound" autocomplete="off">
+                                    </div>
+                                </div>
+                                <div class="form-row mt-3">
+                                    <div class="form-group flex-1">
+                                        <label for="io-sftp-proc">Remote Processed Folder</label>
+                                        <input type="text" id="io-sftp-proc" placeholder="/var/drop/line_01/processed" autocomplete="off">
+                                    </div>
+                                    <div class="form-group flex-1">
+                                        <label for="io-sftp-err">Remote Error Folder</label>
+                                        <input type="text" id="io-sftp-err" placeholder="/var/drop/line_01/error" autocomplete="off">
+                                    </div>
+                                    <div class="form-group" style="width: 140px;">
+                                        <label for="io-sftp-poll">Polling (sec)</label>
+                                        <input type="number" id="io-sftp-poll" value="60" min="5" max="3600">
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Panel: Direct API Config -->
-                            <div class="form-section-panel mt-4" id="io-panel-direct">
-                                <h4>2. Direct Controller Socket Settings</h4>
+                            <!-- Panel 4: Manual File Exchange Config -->
+                            <div class="form-section-panel mt-4 hidden" id="io-panel-manual">
+                                <h4>2. Manual File Exchange Configuration (Air-Gapped / Offline Plants)</h4>
                                 <div class="form-row">
                                     <div class="form-group flex-1">
-                                        <label for="io-direct-endpoint"><span class="required-star">*</span> Level 2 Controller API / Socket URL</label>
-                                        <input type="text" id="io-direct-endpoint" placeholder="http://127.0.0.1:8000/api/v1/l2/mock-controller/line-01" autocomplete="off">
+                                        <label for="io-manual-format">Standard Export File Format</label>
+                                        <select id="io-manual-format">
+                                            <option value="CSV" selected>CSV (GS1 Standard AI-01 + AI-21)</option>
+                                            <option value="TXT">TXT (Delimiter Separated)</option>
+                                            <option value="JSON">JSON (Serialized Objects)</option>
+                                        </select>
                                     </div>
+                                </div>
+                                <div class="mt-2" style="background:#eaf4fe; border:1px solid #cce5ff; border-radius:6px; padding:12px; font-size:0.85rem; color:#0c4a6e;">
+                                    <strong>Workflow Guide:</strong> In Manual File Exchange mode, operators download outbound serial dispatch files directly from BharatTraq and transfer them to the L2 packaging line. Upon packaging completion, the operator uploads the L2 result file back into BharatTraq for automatic 12-category reconciliation.
                                 </div>
                             </div>
 
                             <div class="form-actions mt-4">
                                 <button type="submit" class="btn primary-btn">Save Route Settings</button>
-                                <button type="button" class="btn secondary-btn" id="btn-test-line-io">Test Connection</button>
+                                <button type="button" class="btn secondary-btn" id="btn-test-line-io" onclick="window.testLineConnectivity()">Test Connection</button>
                                 <button type="button" class="btn cancel-btn" onclick="window.switchView('view-line-list')">Cancel</button>
                                 <span class="form-message" id="io-form-msg"></span>
                             </div>
@@ -1399,35 +1518,380 @@
                     </div>
                 </div>
 
-                <!-- 14. MANAGE PACKAGING LINES VIEW -->
+                <!-- 14. MANAGE PACKAGING LINES & L2 INTEGRATION CONSOLE -->
                 <div class="portal-view hidden" id="view-line-list">
                     <div class="card">
                         <div class="card-header flex-header">
                             <div>
-                                <h3>Manage Packaging Lines</h3>
-                                <p>Monitor packaging line statuses, configured communication routes, and execution health.</p>
+                                <h3>Packaging Line Management &amp; L2 Communication Console</h3>
+                                <p>Shop-floor packaging line integration, serial dispatch, response ingestion, and 12-category reconciliation.</p>
                             </div>
                             <div>
-                                <button class="btn primary-btn btn-sm" onclick="window.switchView('view-line-add')">Add Line</button>
+                                <button class="btn primary-btn btn-sm" onclick="window.switchView('view-line-add')">+ Add Line</button>
                                 <button class="btn secondary-btn btn-sm" onclick="window.switchView('view-line-io')" style="margin-left: 6px;">Configure I/O</button>
                             </div>
                         </div>
+
+                        <!-- Sub-tab Navigation Pill Bar -->
+                        <div style="padding: 12px 18px 0 18px; border-bottom: 1px solid var(--line); background: #f8fafc;">
+                            <div class="roles-pill-bar" style="border: none; background: transparent; padding: 0;">
+                                <button type="button" class="role-pill-btn active" id="tab-btn-line-overview" onclick="window.switchLineTab('overview')">
+                                    <span>🖥 Line Overview &amp; Monitoring</span>
+                                </button>
+                                <button type="button" class="role-pill-btn" id="tab-btn-line-dispatch" onclick="window.switchLineTab('dispatch')">
+                                    <span>📤 Serial Dispatch Management</span>
+                                </button>
+                                <button type="button" class="role-pill-btn" id="tab-btn-line-responses" onclick="window.switchLineTab('responses')">
+                                    <span>📥 L2 Response Ingestion</span>
+                                </button>
+                                <button type="button" class="role-pill-btn" id="tab-btn-line-recon" onclick="window.switchLineTab('recon')">
+                                    <span>⚖ Reconciliation Dashboard</span>
+                                </button>
+                                <button type="button" class="role-pill-btn" id="tab-btn-line-logs" onclick="window.switchLineTab('logs')">
+                                    <span>📋 Integration &amp; Transfer Logs</span>
+                                </button>
+                            </div>
+                        </div>
+
                         <div class="card-body">
-                            <div class="table-container">
-                                <table class="table" id="lines-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Line ID</th>
-                                            <th>Line Name</th>
-                                            <th>Plant</th>
-                                            <th>Protocol</th>
-                                            <th>Target Destination / Route</th>
-                                            <th>Status</th>
-                                            <th>Actions</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="lines-list-body"></tbody>
-                                </table>
+                            <!-- ================= TAB 1: LINE OVERVIEW & MONITORING ================= -->
+                            <div id="line-tab-overview">
+                                <!-- Top KPI Overview Cards -->
+                                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px;">
+                                    <div class="stat-card" style="background:#f0fdf4; border-left:4px solid #16a34a; padding:14px; border-radius:6px;">
+                                        <div style="font-size:0.78rem; text-transform:uppercase; color:#15803d; font-weight:700;">Packaging Lines</div>
+                                        <div style="font-size:1.6rem; font-weight:800; color:#14532d; margin-top:4px;" id="stat-total-lines">0</div>
+                                        <div style="font-size:0.75rem; color:#4ade80;">Configured shop-floor units</div>
+                                    </div>
+                                    <div class="stat-card" style="background:#eff6ff; border-left:4px solid #2563eb; padding:14px; border-radius:6px;">
+                                        <div style="font-size:0.78rem; text-transform:uppercase; color:#1d4ed8; font-weight:700;">Connected Online</div>
+                                        <div style="font-size:1.6rem; font-weight:800; color:#1e3a8a; margin-top:4px;" id="stat-connected-lines">0</div>
+                                        <div style="font-size:0.75rem; color:#60a5fa;">Responsive L2 controllers</div>
+                                    </div>
+                                    <div class="stat-card" style="background:#fefce8; border-left:4px solid #ca8a04; padding:14px; border-radius:6px;">
+                                        <div style="font-size:0.78rem; text-transform:uppercase; color:#a16207; font-weight:700;">Active Batches In Run</div>
+                                        <div style="font-size:1.6rem; font-weight:800; color:#713f12; margin-top:4px;" id="stat-active-dispatches">0</div>
+                                        <div style="font-size:0.75rem; color:#facc15;">Dispatched to equipment</div>
+                                    </div>
+                                    <div class="stat-card" style="background:#faf5ff; border-left:4px solid #9333ea; padding:14px; border-radius:6px;">
+                                        <div style="font-size:0.78rem; text-transform:uppercase; color:#7e22ce; font-weight:700;">Reconciliation Yield</div>
+                                        <div style="font-size:1.6rem; font-weight:800; color:#581c87; margin-top:4px;" id="stat-overall-yield">100.0%</div>
+                                        <div style="font-size:0.75rem; color:#c084fc;">Mean packaging yield</div>
+                                    </div>
+                                </div>
+
+                                <div class="table-container">
+                                    <table class="table" id="lines-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Line ID</th>
+                                                <th>Line Name</th>
+                                                <th>Plant</th>
+                                                <th>Protocol</th>
+                                                <th>L2 System</th>
+                                                <th>Connectivity</th>
+                                                <th>Equipment State</th>
+                                                <th>Last Communication</th>
+                                                <th>Last Transfer</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="lines-list-body"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- ================= TAB 2: SERIAL DISPATCH MANAGEMENT ================= -->
+                            <div id="line-tab-dispatch" class="hidden">
+                                <div class="card mb-4" style="background: #fbfcfe; border: 1px solid #dbeafe;">
+                                    <div class="card-header" style="background: transparent; border-bottom: 1px solid #e2e8f0;">
+                                        <h4 style="margin: 0; font-size: 1rem; color: #1e3a8a;">Dispatch Serial Numbers to Packaging Line</h4>
+                                        <p style="margin: 4px 0 0 0; font-size: 0.8rem; color: #64748b;">Allocate and push pre-generated serial numbers from an active batch to the Level 2 packaging line system.</p>
+                                    </div>
+                                    <form id="serial-dispatch-form" class="card-body" onsubmit="window.handleSerialDispatchSubmit(event)">
+                                        <div class="form-row">
+                                            <div class="form-group flex-1">
+                                                <label for="dispatch-select-line"><span class="required-star">*</span> Target Packaging Line</label>
+                                                <select id="dispatch-select-line" required>
+                                                    <option value="" disabled selected>-- Select Line --</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group flex-1">
+                                                <label for="dispatch-select-batch"><span class="required-star">*</span> Production Batch</label>
+                                                <select id="dispatch-select-batch" required>
+                                                    <option value="" disabled selected>-- Select Batch --</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group" style="width: 140px;">
+                                                <label for="dispatch-quantity"><span class="required-star">*</span> Serial Quantity</label>
+                                                <input type="number" id="dispatch-quantity" value="100" min="1" required>
+                                            </div>
+                                            <div class="form-group" style="width: 130px;">
+                                                <label for="dispatch-format">File Format</label>
+                                                <select id="dispatch-format">
+                                                    <option value="CSV" selected>CSV</option>
+                                                    <option value="TXT">TXT</option>
+                                                    <option value="JSON">JSON</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group" style="align-self: flex-end;">
+                                                <button type="submit" class="btn primary-btn" id="btn-submit-dispatch">Dispatch to Line</button>
+                                            </div>
+                                        </div>
+                                        <div id="dispatch-form-msg" class="form-message mt-2"></div>
+                                    </form>
+                                </div>
+
+                                <div class="table-container">
+                                    <div class="flex-header mb-2">
+                                        <h4 style="margin:0; font-size:0.95rem; color:#1e293b;">Dispatch Execution History</h4>
+                                        <button class="btn secondary-btn btn-sm" onclick="window.loadDispatches()">🔄 Refresh</button>
+                                    </div>
+                                    <table class="table" id="dispatches-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Dispatch ID</th>
+                                                <th>Line ID</th>
+                                                <th>Batch ID</th>
+                                                <th>Quantity</th>
+                                                <th>File Name</th>
+                                                <th>Status</th>
+                                                <th>Timestamp</th>
+                                                <th>Download Outbound</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="dispatches-table-body">
+                                            <tr><td colspan="8" class="text-center text-muted">Loading dispatch history...</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- ================= TAB 3: L2 RESPONSE INGESTION ================= -->
+                            <div id="line-tab-responses" class="hidden">
+                                <div class="card mb-4" style="background: #fbfcfe; border: 1px solid #dbeafe;">
+                                    <div class="card-header" style="background: transparent; border-bottom: 1px solid #e2e8f0;">
+                                        <h4 style="margin: 0; font-size: 1rem; color: #1e3a8a;">Manual L2 Response File Upload</h4>
+                                        <p style="margin: 4px 0 0 0; font-size: 0.8rem; color: #64748b;">Upload execution feedback files from air-gapped packaging line systems (CSV, TXT, TSV, JSON) for automatic reconciliation.</p>
+                                    </div>
+                                    <form id="l2-upload-form" class="card-body" onsubmit="window.handleL2ResponseUpload(event)">
+                                        <div class="form-row">
+                                            <div class="form-group flex-1">
+                                                <label for="upload-select-line"><span class="required-star">*</span> Packaging Line</label>
+                                                <select id="upload-select-line" required>
+                                                    <option value="" disabled selected>-- Select Line --</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group flex-1">
+                                                <label for="upload-select-batch"><span class="required-star">*</span> Matching Batch</label>
+                                                <select id="upload-select-batch" required>
+                                                    <option value="" disabled selected>-- Select Batch --</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group flex-1">
+                                                <label for="upload-file-input"><span class="required-star">*</span> Select L2 Response File</label>
+                                                <input type="file" id="upload-file-input" accept=".csv,.txt,.tsv,.json" required>
+                                            </div>
+                                            <div class="form-group" style="align-self: flex-end;">
+                                                <button type="submit" class="btn primary-btn" id="btn-submit-upload">Upload &amp; Reconcile</button>
+                                            </div>
+                                        </div>
+                                        <div id="upload-form-msg" class="form-message mt-2"></div>
+                                    </form>
+                                </div>
+
+                                <div class="table-container">
+                                    <div class="flex-header mb-2">
+                                        <h4 style="margin:0; font-size:0.95rem; color:#1e293b;">Inbound Response Files &amp; Feedback History</h4>
+                                        <button class="btn secondary-btn btn-sm" onclick="window.loadL2Responses()">🔄 Refresh</button>
+                                    </div>
+                                    <table class="table" id="responses-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Response ID</th>
+                                                <th>Line ID</th>
+                                                <th>Batch ID</th>
+                                                <th>File Name</th>
+                                                <th>Source</th>
+                                                <th>Total Records</th>
+                                                <th>Good</th>
+                                                <th>Rejected</th>
+                                                <th>Reconciliation</th>
+                                                <th>Received At</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="responses-table-body">
+                                            <tr><td colspan="11" class="text-center text-muted">Loading response records...</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- ================= TAB 4: RECONCILIATION DASHBOARD ================= -->
+                            <div id="line-tab-recon" class="hidden">
+                                <!-- Granular 12-Category Reconciliation Metrics -->
+                                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px;">
+                                    <div class="stat-card" style="background:#f8fafc; border-left:4px solid #64748b; padding:12px; border-radius:6px;">
+                                        <div style="font-size:0.75rem; text-transform:uppercase; color:#475569; font-weight:700;">Total Dispatched</div>
+                                        <div style="font-size:1.4rem; font-weight:800; color:#1e293b; margin-top:2px;" id="recon-metric-dispatched">0</div>
+                                    </div>
+                                    <div class="stat-card" style="background:#f0fdf4; border-left:4px solid #16a34a; padding:12px; border-radius:6px;">
+                                        <div style="font-size:0.75rem; text-transform:uppercase; color:#15803d; font-weight:700;">Verified Good</div>
+                                        <div style="font-size:1.4rem; font-weight:800; color:#14532d; margin-top:2px;" id="recon-metric-good">0</div>
+                                    </div>
+                                    <div class="stat-card" style="background:#fef2f2; border-left:4px solid #dc2626; padding:12px; border-radius:6px;">
+                                        <div style="font-size:0.75rem; text-transform:uppercase; color:#b91c1c; font-weight:700;">Total Rejected</div>
+                                        <div style="font-size:1.4rem; font-weight:800; color:#7f1d1d; margin-top:2px;" id="recon-metric-rejected">0</div>
+                                    </div>
+                                    <div class="stat-card" style="background:#fff7ed; border-left:4px solid #ea580c; padding:12px; border-radius:6px;">
+                                        <div style="font-size:0.75rem; text-transform:uppercase; color:#c2410c; font-weight:700;">Missing in L2</div>
+                                        <div style="font-size:1.4rem; font-weight:800; color:#7c2d12; margin-top:2px;" id="recon-metric-missing">0</div>
+                                    </div>
+                                    <div class="stat-card" style="background:#faf5ff; border-left:4px solid #a855f7; padding:12px; border-radius:6px;">
+                                        <div style="font-size:0.75rem; text-transform:uppercase; color:#7e22ce; font-weight:700;">Unexpected Serials</div>
+                                        <div style="font-size:1.4rem; font-weight:800; color:#581c87; margin-top:2px;" id="recon-metric-unexpected">0</div>
+                                    </div>
+                                    <div class="stat-card" style="background:#eff6ff; border-left:4px solid #2563eb; padding:12px; border-radius:6px;">
+                                        <div style="font-size:0.75rem; text-transform:uppercase; color:#1d4ed8; font-weight:700;">Packaging Yield %</div>
+                                        <div style="font-size:1.4rem; font-weight:800; color:#1e3a8a; margin-top:2px;" id="recon-metric-yield">100.0%</div>
+                                    </div>
+                                </div>
+
+                                <div class="filter-row mb-3" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                                    <select id="recon-filter-line" style="min-width: 180px;">
+                                        <option value="">-- All Packaging Lines --</option>
+                                    </select>
+                                    <select id="recon-filter-batch" style="min-width: 180px;">
+                                        <option value="">-- All Batches --</option>
+                                    </select>
+                                    <select id="recon-filter-status" style="min-width: 150px;">
+                                        <option value="">-- All Statuses --</option>
+                                        <option value="RECONCILED">RECONCILED</option>
+                                        <option value="DISCREPANCY">DISCREPANCY</option>
+                                        <option value="PENDING">PENDING</option>
+                                    </select>
+                                    <button class="btn primary-btn btn-sm" onclick="window.loadReconciliations()">Apply Filters</button>
+                                </div>
+
+                                <div class="table-container">
+                                    <table class="table" id="recon-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Reconciliation ID</th>
+                                                <th>Line ID</th>
+                                                <th>Batch ID</th>
+                                                <th>Dispatched</th>
+                                                <th>Received</th>
+                                                <th>Good</th>
+                                                <th>Rejected</th>
+                                                <th>Missing</th>
+                                                <th>Yield %</th>
+                                                <th>Status</th>
+                                                <th>Audit Report</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="recon-table-body">
+                                            <tr><td colspan="11" class="text-center text-muted">Loading reconciliation records...</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- ================= TAB 5: INTEGRATION & TRANSFER LOGS ================= -->
+                            <div id="line-tab-logs" class="hidden">
+                                <div class="flex-header mb-3">
+                                    <h4 style="margin:0; font-size:0.95rem; color:#1e293b;">Automated File &amp; API Transfer Activity Log</h4>
+                                    <button class="btn secondary-btn btn-sm" onclick="window.loadTransferLogs()">🔄 Refresh Logs</button>
+                                </div>
+                                <div class="table-container">
+                                    <table class="table" id="transfer-logs-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Timestamp</th>
+                                                <th>Line ID</th>
+                                                <th>Direction</th>
+                                                <th>Protocol</th>
+                                                <th>File Name</th>
+                                                <th>Status</th>
+                                                <th>Records</th>
+                                                <th>Duration</th>
+                                                <th>Diagnostic Message</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="transfer-logs-table-body">
+                                            <tr><td colspan="9" class="text-center text-muted">Loading transfer logs...</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modal: L2 Response Preview / Items Inspection -->
+                <div class="modal hidden" id="modal-response-preview">
+                    <div class="modal-dialog modal-lg" style="max-width: 850px;">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h3 id="modal-response-title">L2 Response Inspection</h3>
+                                <button type="button" class="close-btn" onclick="document.getElementById('modal-response-preview').classList.add('hidden')">&times;</button>
+                            </div>
+                            <div class="modal-body">
+                                <div id="modal-response-meta" class="mb-3" style="font-size: 0.85rem; color: #475569;"></div>
+                                <div class="table-container" style="max-height: 400px; overflow-y: auto;">
+                                    <table class="table" id="modal-response-items-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Serial Number</th>
+                                                <th>GTIN</th>
+                                                <th>Print Status</th>
+                                                <th>Vision Status</th>
+                                                <th>Rejection Reason</th>
+                                                <th>Timestamp</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="modal-response-items-body"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn secondary-btn" onclick="document.getElementById('modal-response-preview').classList.add('hidden')">Close</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modal: Reconciliation Details Inspection -->
+                <div class="modal hidden" id="modal-recon-detail">
+                    <div class="modal-dialog modal-lg" style="max-width: 900px;">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h3 id="modal-recon-title">Reconciliation Breakdown &amp; Serial Audit</h3>
+                                <button type="button" class="close-btn" onclick="document.getElementById('modal-recon-detail').classList.add('hidden')">&times;</button>
+                            </div>
+                            <div class="modal-body">
+                                <div id="modal-recon-summary" class="mb-3" style="font-size: 0.85rem; color: #475569;"></div>
+                                <div class="table-container" style="max-height: 420px; overflow-y: auto;">
+                                    <table class="table" id="modal-recon-items-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Serial Number</th>
+                                                <th>Category (1 of 12)</th>
+                                                <th>Good?</th>
+                                                <th>Rejected?</th>
+                                                <th>Rejection Reason</th>
+                                                <th>L2 Timestamp</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="modal-recon-items-body"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn primary-btn" id="modal-recon-export-btn">Download CSV Report</button>
+                                <button type="button" class="btn secondary-btn" onclick="document.getElementById('modal-recon-detail').classList.add('hidden')">Close</button>
                             </div>
                         </div>
                     </div>
@@ -2159,8 +2623,65 @@
                 window.toggleAuthorityPanels(reg.value);
             }
         }
+
+        // Attach reliable click event listeners to Packaging Line sub-tabs
+        ['overview', 'dispatch', 'responses', 'recon', 'logs'].forEach(function(t) {
+            var btn = document.getElementById('tab-btn-line-' + t);
+            if (btn) {
+                btn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    window.switchLineTab(t);
+                });
+            }
+        });
     });
+
+    // Sub-tab switcher in Line Management View
+    window.switchLineTab = function(tabName) {
+        var tabs = ["overview", "dispatch", "responses", "recon", "logs"];
+        tabs.forEach(function(t) {
+            var el = document.getElementById("line-tab-" + t);
+            var btn = document.getElementById("tab-btn-line-" + t);
+            if (el) {
+                if (t === tabName) {
+                    el.classList.remove("hidden");
+                    el.style.display = "block";
+                } else {
+                    el.classList.add("hidden");
+                    el.style.display = "none";
+                }
+            }
+            if (btn) {
+                if (t === tabName) {
+                    btn.classList.add("active");
+                } else {
+                    btn.classList.remove("active");
+                }
+            }
+        });
+
+        try {
+            if (tabName === "overview") {
+                if (typeof renderLineList === "function" && window.registeredLines) {
+                    renderLineList(window.registeredLines);
+                }
+            } else if (tabName === "dispatch") {
+                if (typeof populateDispatchDropdowns === "function") populateDispatchDropdowns();
+                if (typeof loadDispatches === "function") loadDispatches();
+            } else if (tabName === "responses") {
+                if (typeof populateUploadDropdowns === "function") populateUploadDropdowns();
+                if (typeof loadL2Responses === "function") loadL2Responses();
+            } else if (tabName === "recon") {
+                if (typeof populateReconFilterDropdowns === "function") populateReconFilterDropdowns();
+                if (typeof loadReconciliations === "function") loadReconciliations();
+            } else if (tabName === "logs") {
+                if (typeof loadTransferLogs === "function") loadTransferLogs();
+            }
+        } catch (err) {
+            console.error("Tab data loading error:", err);
+        }
+    };
     </script>
-    <script src="/static/app.js?v=20261124_01"></script>
+    <script src="/static/app.js?v=20261130_03"></script>
 </body>
 </html>

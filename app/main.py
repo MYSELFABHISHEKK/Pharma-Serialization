@@ -98,6 +98,34 @@ async def lifespan(app: FastAPI):
 
             ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS client_ip VARCHAR;
             ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS request_id VARCHAR;
+
+            ALTER TABLE packaging_lines ADD COLUMN IF NOT EXISTS description VARCHAR;
+            ALTER TABLE packaging_lines ADD COLUMN IF NOT EXISTS l2_system_name VARCHAR DEFAULT 'Generic L2';
+            ALTER TABLE packaging_lines ADD COLUMN IF NOT EXISTS connection_status VARCHAR DEFAULT 'DISCONNECTED';
+            ALTER TABLE packaging_lines ADD COLUMN IF NOT EXISTS config_status VARCHAR DEFAULT 'CONFIGURED';
+            ALTER TABLE packaging_lines ADD COLUMN IF NOT EXISTS last_comm_time VARCHAR;
+            ALTER TABLE packaging_lines ADD COLUMN IF NOT EXISTS last_transfer_time VARCHAR;
+            ALTER TABLE packaging_lines ADD COLUMN IF NOT EXISTS last_recon_status VARCHAR;
+            ALTER TABLE packaging_lines ADD COLUMN IF NOT EXISTS inbound_folder_path VARCHAR;
+            ALTER TABLE packaging_lines ADD COLUMN IF NOT EXISTS processed_folder_path VARCHAR;
+            ALTER TABLE packaging_lines ADD COLUMN IF NOT EXISTS error_folder_path VARCHAR;
+            ALTER TABLE packaging_lines ADD COLUMN IF NOT EXISTS sftp_key TEXT;
+            ALTER TABLE packaging_lines ADD COLUMN IF NOT EXISTS sftp_auth_method VARCHAR DEFAULT 'PASSWORD';
+            ALTER TABLE packaging_lines ADD COLUMN IF NOT EXISTS sftp_processed_folder VARCHAR;
+            ALTER TABLE packaging_lines ADD COLUMN IF NOT EXISTS sftp_error_folder VARCHAR;
+            ALTER TABLE packaging_lines ADD COLUMN IF NOT EXISTS sftp_host_key_check BOOLEAN DEFAULT TRUE;
+            ALTER TABLE packaging_lines ADD COLUMN IF NOT EXISTS api_base_url VARCHAR;
+            ALTER TABLE packaging_lines ADD COLUMN IF NOT EXISTS api_method VARCHAR DEFAULT 'POST';
+            ALTER TABLE packaging_lines ADD COLUMN IF NOT EXISTS api_auth_type VARCHAR DEFAULT 'NONE';
+            ALTER TABLE packaging_lines ADD COLUMN IF NOT EXISTS api_username VARCHAR;
+            ALTER TABLE packaging_lines ADD COLUMN IF NOT EXISTS api_token VARCHAR;
+            ALTER TABLE packaging_lines ADD COLUMN IF NOT EXISTS connection_timeout INTEGER DEFAULT 10;
+            ALTER TABLE packaging_lines ADD COLUMN IF NOT EXISTS request_timeout INTEGER DEFAULT 30;
+            ALTER TABLE packaging_lines ADD COLUMN IF NOT EXISTS retry_count INTEGER DEFAULT 3;
+            ALTER TABLE packaging_lines ADD COLUMN IF NOT EXISTS polling_interval INTEGER DEFAULT 60;
+
+            ALTER TABLE serial_dispatches ADD COLUMN IF NOT EXISTS file_format VARCHAR DEFAULT 'CSV';
+            ALTER TABLE serial_dispatches ADD COLUMN IF NOT EXISTS format_type VARCHAR DEFAULT 'CSV';
         '''))
 
     # Seed default lines if none exist
@@ -226,7 +254,14 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
 # Route to serve main UI HTML on root /
 @app.get("/")
 def get_portal():
-    return FileResponse("app/static/index.html")
+    return FileResponse(
+        "app/static/index.html",
+        headers={
+            "Cache-Control": "no-cache, no-store, must-revalidate",
+            "Pragma": "no-cache",
+            "Expires": "0"
+        }
+    )
 
 # Route to serve standalone Solutions page
 @app.get("/solutions")
