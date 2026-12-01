@@ -203,6 +203,14 @@ class SerialDispatch(Base):
     def file_name(self):
         return self.outbound_file_name
 
+    @property
+    def quantity(self):
+        return self.quantity_dispatched
+
+    @property
+    def dispatched_at(self):
+        return self.dispatch_timestamp
+
 class SerialDispatchItem(Base):
     __tablename__ = "serial_dispatch_items"
 
@@ -290,6 +298,22 @@ class L2ResponseItem(Base):
     error_code = Column(String, nullable=True)
     error_description = Column(String, nullable=True)
 
+    @property
+    def print_status(self):
+        return self.printing_status
+
+    @property
+    def vision_status(self):
+        return self.inspection_status
+
+    @property
+    def rejection_reason(self):
+        return self.error_description or self.error_code or (self.rejection_status if self.rejection_status != "GOOD" else None)
+
+    @property
+    def scanned_at(self):
+        return self.processing_timestamp
+
 class ReconciliationRecord(Base):
     __tablename__ = "reconciliation_records"
 
@@ -368,6 +392,22 @@ class ReconciliationItem(Base):
     rejection_status = Column(String, nullable=True)
     final_status = Column(String, default="COMMITTED") # COMMITTED, REJECTED, AVAILABLE, INVESTIGATION
     notes = Column(String, nullable=True)
+
+    @property
+    def is_good(self):
+        return (self.final_status == "COMMITTED") or (self.rejection_status == "GOOD" and self.inspection_status == "VERIFIED")
+
+    @property
+    def is_rejected(self):
+        return (self.final_status == "REJECTED") or (self.rejection_status in ["REJECTED", "FAIL", "FAILED"])
+
+    @property
+    def rejection_reason(self):
+        return self.notes
+
+    @property
+    def l2_timestamp(self):
+        return None
 
 class FileTransferLog(Base):
     __tablename__ = "file_transfer_logs"

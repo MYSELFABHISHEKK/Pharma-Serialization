@@ -562,7 +562,7 @@ def list_dispatches(
     if batch_id:
         q = q.filter(SerialDispatch.batch_id == batch_id)
     if status:
-        q = q.filter(SerialDispatch.status == status)
+        q = q.filter(SerialDispatch.dispatch_status == status)
     dispatches = q.order_by(desc(SerialDispatch.created_at)).limit(limit).all()
     return [
         {
@@ -570,13 +570,13 @@ def list_dispatches(
             "line_id": d.line_id,
             "batch_id": d.batch_id,
             "gtin": d.gtin,
-            "quantity": d.quantity,
-            "file_name": d.file_name,
+            "quantity": getattr(d, "quantity", getattr(d, "quantity_dispatched", 0)),
+            "file_name": getattr(d, "file_name", getattr(d, "outbound_file_name", None)),
             "file_format": d.file_format,
             "file_path": d.file_path,
-            "status": d.status,
+            "status": getattr(d, "status", getattr(d, "dispatch_status", "UNKNOWN")),
             "created_at": d.created_at,
-            "dispatched_at": d.dispatched_at,
+            "dispatched_at": getattr(d, "dispatched_at", getattr(d, "dispatch_timestamp", d.created_at)),
             "error_message": d.error_message
         }
         for d in dispatches
@@ -807,7 +807,7 @@ def list_reconciliation_records(
     if batch_id:
         q = q.filter(ReconciliationRecord.batch_id == batch_id)
     if status:
-        q = q.filter(ReconciliationRecord.status == status)
+        q = q.filter(ReconciliationRecord.reconciliation_status == status)
     records = q.order_by(desc(ReconciliationRecord.created_at)).limit(limit).all()
     return [
         {
@@ -910,8 +910,11 @@ def list_transfer_logs(
             "protocol": l.protocol,
             "file_name": l.file_name,
             "file_size": l.file_size,
+            "records_count": l.file_size if l.file_size is not None else 0,
+            "duration_ms": 0,
             "status": l.status,
             "error_message": l.error_message,
+            "error_details": l.error_message,
             "retry_attempt": l.retry_attempt,
             "timestamp": l.timestamp,
             "created_at": l.timestamp
