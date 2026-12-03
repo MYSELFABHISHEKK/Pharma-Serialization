@@ -4229,6 +4229,770 @@ select:focus {
     border-color: #86efac;
 }
 
+/* ==========================================================================
+   MODAL DIALOG STRUCTURE & ALIGNMENT (LAPTOP + MOBILE CONSISTENCY)
+   ========================================================================== */
+.modal-dialog {
+    width: 100%;
+    max-width: 860px;
+    margin: auto;
+}
+
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.modal-header h3 {
+    margin: 0;
+    font-size: 1.15rem;
+    color: #0f172a;
+}
+
+.modal-body {
+    padding: 4px 0 12px 0;
+}
+
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    padding-top: 14px;
+    margin-top: 12px;
+    border-top: 1px solid #e2e8f0;
+    flex-wrap: wrap;
+}
+
+.close-btn {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    color: #334155;
+    width: 34px;
+    height: 34px;
+    border-radius: 6px;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.close-btn:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+
+.portal-nav-dropdown-content.align-right {
+    left: auto !important;
+    right: 0 !important;
+}
+
+/* ==========================================================================
+   ANDROID & iOS RESPONSIVE / PORTRAIT & LANDSCAPE PHONE OPTIMIZATION
+   ========================================================================== */
+html,
+body {
+    overflow-x: clip;
+    max-width: 100%;
+    -webkit-text-size-adjust: 100%;
+}
+
+button,
+a,
+select,
+input,
+label {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: rgba(2, 132, 199, 0.14);
+}
+
+/* Disable desktop hover-sticky menus on touch-primary devices (Android / iOS) */
+@media (hover: none) and (pointer: coarse) {
+    .portal-nav-dropdown:hover .portal-nav-dropdown-content {
+        display: none;
+    }
+
+    .portal-nav-dropdown:hover .portal-nav-dropdown-content.show-dropdown {
+        display: block !important;
+    }
+
+    .portal-nav-nested-item:hover > .portal-nav-nested-menu {
+        display: none;
+    }
+
+    .portal-nav-nested-item.is-open > .portal-nav-nested-menu {
+        display: block !important;
+    }
+
+    .site-nav-dropdown:hover .site-nav-dropdown-content {
+        display: none;
+    }
+
+    .site-nav-dropdown.is-open .site-nav-dropdown-content {
+        display: block !important;
+    }
+}
+
+/* Phones & Tablets (covers Portrait 360-430px AND Landscape up to 960px) */
+@media (max-width: 960px) {
+    body {
+        background-attachment: scroll !important;
+    }
+
+    .site-header {
+        padding-left: max(12px, env(safe-area-inset-left)) !important;
+        padding-right: max(12px, env(safe-area-inset-right)) !important;
+        gap: 10px !important;
+    }
+
+    .serialization-section {
+        width: 100% !important;
+        padding: 10px max(10px, env(safe-area-inset-right)) 24px max(10px, env(safe-area-inset-left)) !important;
+    }
+
+    .site-footer {
+        padding-left: max(16px, env(safe-area-inset-left)) !important;
+        padding-right: max(16px, env(safe-area-inset-right)) !important;
+        padding-bottom: max(28px, env(safe-area-inset-bottom)) !important;
+    }
+
+    /* Prevent iOS Safari auto-zoom on input/select focus (requires >=16px) */
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    select,
+    textarea {
+        font-size: 16px !important;
+        min-height: 42px;
+    }
+
+    /* Expand nested submenus inline inside dropdowns so they never clip off-screen */
+    .portal-nav-nested-item::after {
+        display: none !important;
+    }
+
+    .portal-nav-nested-menu {
+        position: static !important;
+        top: auto !important;
+        left: auto !important;
+        width: calc(100% - 10px) !important;
+        min-width: 0 !important;
+        margin: 4px 0 6px 10px !important;
+        border-left: 2px solid #38bdf8 !important;
+        box-shadow: none !important;
+        background-color: #16233a !important;
+    }
+
+    .portal-nav-nested-menu .portal-nav-sub-btn {
+        white-space: normal !important;
+        padding: 11px 12px !important;
+    }
+
+    .portal-nav-dropdown-content .portal-nav-sub-btn,
+    .portal-nav-nested-toggle {
+        padding: 12px 12px !important;
+        font-size: 0.88rem !important;
+        min-height: 44px;
+    }
+
+    /* Compact table spacing for smooth horizontal touch swiping */
+    .table {
+        min-width: 600px !important;
+        font-size: 0.78rem !important;
+    }
+
+    .table th,
+    .table td {
+        padding: 10px 10px !important;
+    }
+
+    /* Modals fit any phone orientation cleanly */
+    .modal {
+        padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)) !important;
+    }
+
+    .modal-dialog,
+    .modal-dialog.modal-lg {
+        width: 100% !important;
+        max-width: 96vw !important;
+    }
+
+    .modal-content,
+    .modal-content.large-modal {
+        width: 100% !important;
+        max-width: 96vw !important;
+        max-height: 88dvh !important;
+        padding: 16px 14px !important;
+        border-radius: 14px !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+    }
+}
+
+/* Native Mobile Pharmaceutical App Orientation (Portrait Phones <= 768px) */
+@media (max-width: 768px) {
+    /* 1. Sleek Sticky App Top Bar */
+    .site-header {
+        position: sticky !important;
+        top: 0 !important;
+        z-index: 950 !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        min-height: 54px !important;
+        padding-top: max(8px, env(safe-area-inset-top)) !important;
+        padding-bottom: 8px !important;
+        gap: 8px !important;
+    }
+
+    .brand {
+        gap: 8px !important;
+        min-width: 0 !important;
+        flex: 1 1 auto !important;
+    }
+
+    .brand-mark {
+        height: 28px !important;
+    }
+
+    .brand-mark img {
+        height: 28px !important;
+        max-height: 28px !important;
+    }
+
+    .brand-title {
+        font-size: 0.78rem !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+    }
+
+    .brand-subtitle {
+        display: none !important;
+    }
+
+    .site-nav {
+        width: auto !important;
+        overflow: visible !important;
+        flex-shrink: 0 !important;
+        padding-bottom: 0 !important;
+    }
+
+    .auth-header-wrapper {
+        width: auto !important;
+    }
+
+    .site-header .user-session-badge {
+        width: auto !important;
+        max-width: 58vw !important;
+        gap: 6px !important;
+        padding: 3px 6px 3px 5px !important;
+        border-radius: 999px !important;
+        flex-wrap: nowrap !important;
+    }
+
+    .user-avatar-circle {
+        width: 26px !important;
+        height: 26px !important;
+        font-size: 0.66rem !important;
+    }
+
+    .user-session-info {
+        min-width: 0 !important;
+        max-width: 96px !important;
+    }
+
+    .user-session-name {
+        font-size: 0.72rem !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+    }
+
+    .user-session-sub {
+        display: none !important;
+    }
+
+    .btn-user-signout {
+        padding: 4px 8px !important;
+        font-size: 0.70rem !important;
+        min-height: 28px !important;
+        white-space: nowrap !important;
+        flex-shrink: 0 !important;
+    }
+
+    .site-header .btn-nav-signin {
+        padding: 6px 12px !important;
+        font-size: 0.78rem !important;
+        min-height: 34px !important;
+    }
+
+    /* 2. Compact App Page Heading */
+    .portal-header-row {
+        margin-bottom: 10px !important;
+        padding: 4px 2px 4px !important;
+    }
+
+    .portal-header-row .section-heading .eyebrow {
+        font-size: 0.64rem !important;
+        margin-bottom: 2px !important;
+    }
+
+    .portal-header-row .section-heading h2 {
+        font-size: 1.15rem !important;
+        line-height: 1.25 !important;
+        margin-bottom: 2px !important;
+    }
+
+    .portal-header-row .section-heading p {
+        font-size: 0.76rem !important;
+        line-height: 1.35 !important;
+    }
+
+    /* 3. Edge-to-Edge App Cards (Remove redundant outer container box on phone) */
+    .portal-view-container {
+        background: transparent !important;
+        backdrop-filter: none !important;
+        border: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+    }
+
+    .portal-view > .card {
+        border-radius: 14px !important;
+        padding: 14px 12px !important;
+        box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06) !important;
+        border: 1px solid #dce5f0 !important;
+    }
+
+    .portal-view > .card > .card-body {
+        gap: 12px !important;
+    }
+
+    .form-section-panel {
+        padding: 14px 12px !important;
+        margin-bottom: 12px !important;
+        border-radius: 10px !important;
+    }
+
+    /* 4. Native Mobile App Fixed Bottom Navigation Tab Bar */
+    .portal-nav {
+        position: fixed !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        z-index: 980 !important;
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        justify-content: space-around !important;
+        align-items: stretch !important;
+        overflow: visible !important;
+        background: #0f172a !important;
+        border: none !important;
+        border-top: 1px solid #1e293b !important;
+        border-radius: 16px 16px 0 0 !important;
+        box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.25) !important;
+        padding: 6px max(4px, env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-right)) !important;
+        gap: 2px !important;
+    }
+
+    .portal-nav-dropdown {
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+        position: static !important;
+    }
+
+    .portal-nav-dropdown[style*="none"] {
+        display: none !important;
+    }
+
+    .portal-nav-btn {
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+        width: 100% !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 3px !important;
+        padding: 6px 2px !important;
+        min-height: 46px !important;
+        font-size: 0.56rem !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.01em !important;
+        line-height: 1.1 !important;
+        text-align: center !important;
+        border-radius: 10px !important;
+        border-bottom: none !important;
+        color: #94a3b8 !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+    }
+
+    .portal-nav-btn .arrow-down {
+        display: none !important;
+    }
+
+    .portal-nav-btn::before {
+        content: "";
+        width: 18px;
+        height: 18px;
+        display: block;
+        background-color: currentColor;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        flex-shrink: 0;
+    }
+
+    /* Native App Icons per Tab */
+    .portal-nav-btn[data-view="view-dashboard"]::before {
+        -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='7' height='7' rx='1'/%3E%3Crect x='14' y='3' width='7' height='7' rx='1'/%3E%3Crect x='14' y='14' width='7' height='7' rx='1'/%3E%3Crect x='3' y='14' width='7' height='7' rx='1'/%3E%3C/svg%3E");
+        mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='7' height='7' rx='1'/%3E%3Crect x='14' y='3' width='7' height='7' rx='1'/%3E%3Crect x='14' y='14' width='7' height='7' rx='1'/%3E%3Crect x='3' y='14' width='7' height='7' rx='1'/%3E%3C/svg%3E");
+    }
+
+    .portal-nav-dropdown:nth-of-type(1) > .portal-nav-btn::before {
+        -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z'/%3E%3Cpath d='m8.5 8.5 7 7'/%3E%3C/svg%3E");
+        mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z'/%3E%3Cpath d='m8.5 8.5 7 7'/%3E%3C/svg%3E");
+    }
+
+    .portal-nav-dropdown:nth-of-type(2) > .portal-nav-btn::before {
+        -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='6' width='20' height='12' rx='2'/%3E%3Cpath d='M6 12h12'/%3E%3Cpath d='M9 6v12'/%3E%3Cpath d='M15 6v12'/%3E%3C/svg%3E");
+        mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='6' width='20' height='12' rx='2'/%3E%3Cpath d='M6 12h12'/%3E%3Cpath d='M9 6v12'/%3E%3Cpath d='M15 6v12'/%3E%3C/svg%3E");
+    }
+
+    .portal-nav-dropdown:nth-of-type(3) > .portal-nav-btn::before {
+        -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5v14'/%3E%3Cpath d='M8 5v14'/%3E%3Cpath d='M12 5v14'/%3E%3Cpath d='M17 5v14'/%3E%3Cpath d='M21 5v14'/%3E%3C/svg%3E");
+        mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5v14'/%3E%3Cpath d='M8 5v14'/%3E%3Cpath d='M12 5v14'/%3E%3Cpath d='M17 5v14'/%3E%3Cpath d='M21 5v14'/%3E%3C/svg%3E");
+    }
+
+    .portal-nav-dropdown:nth-of-type(4) > .portal-nav-btn::before {
+        -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/%3E%3Cpolyline points='14 2 14 8 20 8'/%3E%3Cline x1='8' y1='13' x2='16' y2='13'/%3E%3Cline x1='8' y1='17' x2='16' y2='17'/%3E%3C/svg%3E");
+        mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/%3E%3Cpolyline points='14 2 14 8 20 8'/%3E%3Cline x1='8' y1='13' x2='16' y2='13'/%3E%3Cline x1='8' y1='17' x2='16' y2='17'/%3E%3C/svg%3E");
+    }
+
+    .portal-nav-dropdown:nth-of-type(5) > .portal-nav-btn::before {
+        -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'/%3E%3C/svg%3E");
+        mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'/%3E%3C/svg%3E");
+    }
+
+    .portal-nav-btn.active {
+        background: rgba(56, 189, 248, 0.16) !important;
+        color: #38bdf8 !important;
+        border-bottom: none !important;
+    }
+
+    /* Native Mobile Bottom Action Sheet for Dropdowns */
+    .portal-nav-dropdown-content.show-dropdown {
+        position: fixed !important;
+        left: 10px !important;
+        right: 10px !important;
+        bottom: calc(66px + env(safe-area-inset-bottom)) !important;
+        top: auto !important;
+        width: auto !important;
+        max-width: none !important;
+        border-radius: 16px !important;
+        padding: 10px 10px 12px 10px !important;
+        max-height: 62dvh !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        box-shadow: 0 -12px 40px rgba(15, 23, 42, 0.45) !important;
+        border: 1px solid #334155 !important;
+        z-index: 990 !important;
+    }
+
+    .portal-nav-dropdown-content.show-dropdown::before {
+        content: "";
+        display: block;
+        width: 38px;
+        height: 4px;
+        background: #475569;
+        border-radius: 99px;
+        margin: 0 auto 10px auto;
+    }
+
+    /* 5. Compact 2-Column Mobile App KPI Cards */
+    .dashboard-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+    }
+
+    .dashboard-grid > .dash-card:last-child:nth-child(odd) {
+        grid-column: span 2;
+    }
+
+    .dash-card {
+        padding: 12px 14px !important;
+        border-radius: 12px !important;
+    }
+
+    .dash-metric {
+        font-size: 22px !important;
+    }
+
+    #line-tab-overview > div:first-child,
+    #line-tab-recon > div:first-child {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+        margin-bottom: 14px !important;
+    }
+
+    .stat-card {
+        padding: 11px 12px !important;
+        border-radius: 10px !important;
+    }
+
+    /* 6. Single-Row Horizontal Scrollable Sub-Tab Strip (Material / iOS Segmented) */
+    .roles-pill-bar {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        scrollbar-width: none !important;
+        gap: 6px !important;
+        width: 100% !important;
+        padding: 4px 2px 8px 2px !important;
+    }
+
+    .roles-pill-bar::-webkit-scrollbar {
+        display: none !important;
+    }
+
+    .role-pill-btn {
+        flex: 0 0 auto !important;
+        white-space: nowrap !important;
+        justify-content: center !important;
+        min-height: 38px !important;
+        padding: 8px 13px !important;
+        font-size: 0.78rem !important;
+        border-radius: 999px !important;
+        border: 1px solid #dbe3ed !important;
+        background: #ffffff !important;
+    }
+
+    .role-pill-btn.active {
+        background: #0f172a !important;
+        color: #ffffff !important;
+        border-color: #0f172a !important;
+    }
+
+    /* 7. Clean Stacked Forms & Full-Width Buttons */
+    .form-row {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 12px !important;
+        margin-bottom: 12px !important;
+    }
+
+    .form-row > .form-group {
+        width: 100% !important;
+        min-width: 0 !important;
+        flex: 1 1 auto !important;
+    }
+
+    .card-header,
+    .card-header.flex-header,
+    .live-batches-card .card-header.flex-header,
+    .flex-header {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 10px !important;
+    }
+
+    .card-header.flex-header > div:last-child,
+    .live-batches-card .card-header.flex-header > div:last-child {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+        width: 100% !important;
+    }
+
+    .card-header.flex-header > div:last-child .btn,
+    .live-batches-card .card-header.flex-header > div:last-child .btn {
+        margin-left: 0 !important;
+        flex: 1 1 auto !important;
+        justify-content: center !important;
+        min-height: 40px !important;
+    }
+
+    .filter-row {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        padding: 12px !important;
+        border-radius: 10px !important;
+    }
+
+    .filter-row select,
+    .filter-row input,
+    .filter-row button {
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+
+    .form-actions,
+    .form-actions-centered .button-row {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 10px !important;
+    }
+
+    .form-actions .btn,
+    .form-actions-centered .button-row .btn,
+    .modal-footer .btn {
+        width: 100% !important;
+        justify-content: center !important;
+        min-height: 44px !important;
+        margin-left: 0 !important;
+        border-radius: 10px !important;
+    }
+
+    .table-container {
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        border-radius: 10px !important;
+    }
+
+    /* Footer clears fixed bottom navigation bar */
+    .site-footer {
+        flex-direction: column !important;
+        gap: 16px !important;
+        padding-bottom: calc(86px + env(safe-area-inset-bottom)) !important;
+    }
+
+    .footer-links {
+        justify-content: flex-start !important;
+        gap: 14px !important;
+    }
+}
+
+/* Short-Height Landscape Phones (Android & iOS rotated horizontally) */
+@media (max-width: 960px) and (max-height: 540px) {
+    .site-header {
+        position: static !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        flex-wrap: wrap !important;
+        min-height: 46px !important;
+        padding-top: 6px !important;
+        padding-bottom: 6px !important;
+    }
+
+    .brand-subtitle {
+        display: none !important;
+    }
+
+    .site-nav {
+        width: auto !important;
+    }
+
+    /* Keep portal-nav docked at top in Landscape so vertical height is preserved */
+    .portal-nav {
+        position: static !important;
+        flex-wrap: wrap !important;
+        justify-content: flex-start !important;
+        overflow: visible !important;
+        border-radius: 8px 8px 0 0 !important;
+        box-shadow: none !important;
+        padding: 4px 6px !important;
+        gap: 4px !important;
+    }
+
+    .portal-nav-dropdown {
+        flex: 0 0 auto !important;
+        position: relative !important;
+        display: inline-block;
+    }
+
+    .portal-nav-dropdown[style*="none"] {
+        display: none !important;
+    }
+
+    .portal-nav-btn {
+        flex-direction: row !important;
+        width: auto !important;
+        padding: 8px 12px !important;
+        min-height: 36px !important;
+        font-size: 0.76rem !important;
+    }
+
+    .portal-nav-btn::before {
+        display: none !important;
+    }
+
+    .portal-nav-btn .arrow-down {
+        display: inline !important;
+    }
+
+    .portal-nav-dropdown-content.show-dropdown {
+        position: absolute !important;
+        top: 100% !important;
+        bottom: auto !important;
+        left: 0 !important;
+        right: auto !important;
+        min-width: 220px !important;
+        max-height: 68dvh !important;
+        border-radius: 8px !important;
+    }
+
+    .portal-nav-dropdown-content.show-dropdown::before {
+        display: none !important;
+    }
+
+    .portal-nav-dropdown-content.align-right.show-dropdown {
+        left: auto !important;
+        right: 0 !important;
+    }
+
+    .form-row {
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+    }
+
+    .form-row > .form-group {
+        flex: 1 1 220px !important;
+        width: auto !important;
+    }
+
+    .site-footer {
+        padding-bottom: max(20px, env(safe-area-inset-bottom)) !important;
+    }
+
+    .auth-overlay {
+        align-items: flex-start !important;
+        padding: 10px !important;
+        overflow-y: auto !important;
+    }
+
+    .auth-card,
+    .auth-card.pfizer-auth-card {
+        max-height: 94dvh !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+    }
+
+    .auth-media-side {
+        min-height: 82px !important;
+        padding: 10px 14px !important;
+    }
+
+    .auth-form-side {
+        padding: 16px 18px !important;
+    }
+}
+
 
 
 

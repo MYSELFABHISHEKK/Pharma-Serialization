@@ -1306,6 +1306,8 @@ function setupDropdownToggles() {
 
     // Toggle buttons (parent dropdown labels) — only open/close the dropdown
     document.querySelectorAll(".portal-nav-toggle").forEach(toggleBtn => {
+        if (toggleBtn.dataset.navDropdownBound) return;
+        toggleBtn.dataset.navDropdownBound = "1";
         toggleBtn.addEventListener("click", (e) => {
             e.stopPropagation();
             const content = toggleBtn.nextElementSibling;
@@ -1320,6 +1322,8 @@ function setupDropdownToggles() {
 
     // Nested toggles (e.g., Product, GTIN's)
     document.querySelectorAll(".portal-nav-nested-toggle").forEach(toggle => {
+        if (toggle.dataset.navNestedBound) return;
+        toggle.dataset.navNestedBound = "1";
         toggle.addEventListener("click", (e) => {
             e.stopPropagation();
             const parent = toggle.closest(".portal-nav-nested-item");

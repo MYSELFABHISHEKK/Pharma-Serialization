@@ -3,9 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="mobile-web-app-capable" content="yes">
     <title>BT SN Portal | Serialization & Track Trace</title>
     <!-- Offline Plant Intranet Ready Font Stack (No External Google Fonts Dependency) -->
-    <link rel="stylesheet" href="/static/style.css?v=20261126_01">
+    <link rel="stylesheet" href="/static/style.css?v=20261203_02">
 </head>
 <body>
     <header class="site-header">
@@ -2539,8 +2543,10 @@
             }
         });
 
-        // Portal console dropdowns & nested flyout menus
+        // Portal console dropdowns & nested flyout menus (mobile & touch friendly)
         document.querySelectorAll('.portal-nav-toggle').forEach(function(btn) {
+            if (btn.dataset.navDropdownBound) return;
+            btn.dataset.navDropdownBound = "1";
             btn.addEventListener('click', function(e) {
                 e.stopPropagation();
                 var dropdown = btn.closest('.portal-nav-dropdown');
@@ -2549,17 +2555,48 @@
                 var wasOpen = content.classList.contains('show-dropdown');
                 document.querySelectorAll('.portal-nav-dropdown-content').forEach(function(c) {
                     c.classList.remove('show-dropdown');
+                    c.classList.remove('align-right');
                 });
                 document.querySelectorAll('.portal-nav-nested-item').forEach(function(item) {
                     item.classList.remove('is-open');
                 });
                 if (!wasOpen) {
                     content.classList.add('show-dropdown');
+                    // Prevent dropdown from overflowing off right edge on narrow phone screens
+                    var rect = content.getBoundingClientRect();
+                    if (rect.right > window.innerWidth - 8) {
+                        content.classList.add('align-right');
+                    }
                 }
             });
         });
 
+        // Close open dropdowns when selecting a sub-menu item or rotating device
+        document.querySelectorAll('.portal-nav-sub-btn').forEach(function(subBtn) {
+            subBtn.addEventListener('click', function() {
+                document.querySelectorAll('.portal-nav-dropdown-content').forEach(function(c) {
+                    c.classList.remove('show-dropdown');
+                    c.classList.remove('align-right');
+                });
+                document.querySelectorAll('.portal-nav-nested-item').forEach(function(item) {
+                    item.classList.remove('is-open');
+                });
+            });
+        });
+
+        window.addEventListener('orientationchange', function() {
+            document.querySelectorAll('.portal-nav-dropdown-content').forEach(function(c) {
+                c.classList.remove('show-dropdown');
+                c.classList.remove('align-right');
+            });
+            document.querySelectorAll('.portal-nav-nested-item').forEach(function(item) {
+                item.classList.remove('is-open');
+            });
+        });
+
         document.querySelectorAll('.portal-nav-nested-toggle').forEach(function(toggle) {
+            if (toggle.dataset.navNestedBound) return;
+            toggle.dataset.navNestedBound = "1";
             toggle.addEventListener('click', function(e) {
                 e.stopPropagation();
                 var parent = toggle.closest('.portal-nav-nested-item');
@@ -2682,6 +2719,6 @@
         }
     };
     </script>
-    <script src="/static/app.js?v=20261130_03"></script>
+    <script src="/static/app.js?v=20261203_01"></script>
 </body>
 </html>
