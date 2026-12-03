@@ -4437,100 +4437,129 @@ label {
 
 /* Native Mobile Pharmaceutical App Orientation (Portrait Phones <= 768px) */
 @media (max-width: 768px) {
-    /* 1. Sleek Sticky App Top Bar */
+    /* 1. Clean Two-Tier Mobile App Header (Full Brand + Full Session Bar, Zero Overlap) */
     .site-header {
-        position: sticky !important;
-        top: 0 !important;
-        z-index: 950 !important;
-        flex-direction: row !important;
-        align-items: center !important;
-        justify-content: space-between !important;
-        min-height: 54px !important;
-        padding-top: max(8px, env(safe-area-inset-top)) !important;
-        padding-bottom: 8px !important;
+        position: static !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        justify-content: flex-start !important;
+        min-height: auto !important;
+        padding-top: max(10px, env(safe-area-inset-top)) !important;
+        padding-bottom: 10px !important;
         gap: 8px !important;
     }
 
     .brand {
-        gap: 8px !important;
+        gap: 10px !important;
+        min-width: 0 !important;
+        width: 100% !important;
+        flex: none !important;
+    }
+
+    .brand-mark {
+        height: 30px !important;
+        flex-shrink: 0 !important;
+    }
+
+    .brand-mark img {
+        height: 30px !important;
+        max-height: 30px !important;
+    }
+
+    .brand-text-wrap {
         min-width: 0 !important;
         flex: 1 1 auto !important;
     }
 
-    .brand-mark {
-        height: 28px !important;
-    }
-
-    .brand-mark img {
-        height: 28px !important;
-        max-height: 28px !important;
-    }
-
     .brand-title {
-        font-size: 0.78rem !important;
-        white-space: nowrap !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
+        font-size: 0.90rem !important;
+        white-space: normal !important;
+        overflow: visible !important;
+        line-height: 1.2 !important;
     }
 
     .brand-subtitle {
-        display: none !important;
+        display: block !important;
+        font-size: 0.66rem !important;
+        line-height: 1.25 !important;
     }
 
     .site-nav {
-        width: auto !important;
+        width: 100% !important;
         overflow: visible !important;
         flex-shrink: 0 !important;
         padding-bottom: 0 !important;
     }
 
     .auth-header-wrapper {
-        width: auto !important;
+        width: 100% !important;
     }
 
     .site-header .user-session-badge {
-        width: auto !important;
-        max-width: 58vw !important;
-        gap: 6px !important;
-        padding: 3px 6px 3px 5px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        gap: 8px !important;
+        padding: 5px 8px !important;
         border-radius: 999px !important;
         flex-wrap: nowrap !important;
+        justify-content: space-between !important;
     }
 
     .user-avatar-circle {
-        width: 26px !important;
-        height: 26px !important;
-        font-size: 0.66rem !important;
+        width: 28px !important;
+        height: 28px !important;
+        font-size: 0.68rem !important;
+        flex-shrink: 0 !important;
     }
 
     .user-session-info {
+        flex: 1 1 auto !important;
         min-width: 0 !important;
-        max-width: 96px !important;
+        max-width: none !important;
     }
 
     .user-session-name {
-        font-size: 0.72rem !important;
+        font-size: 0.78rem !important;
         white-space: nowrap !important;
         overflow: hidden !important;
         text-overflow: ellipsis !important;
     }
 
     .user-session-sub {
-        display: none !important;
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        gap: 5px !important;
+        overflow: hidden !important;
+    }
+
+    .user-session-role {
+        font-size: 0.64rem !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+    }
+
+    .user-session-plant {
+        flex-shrink: 0 !important;
+        font-size: 0.60rem !important;
     }
 
     .btn-user-signout {
-        padding: 4px 8px !important;
-        font-size: 0.70rem !important;
-        min-height: 28px !important;
+        padding: 5px 10px !important;
+        font-size: 0.72rem !important;
+        min-height: 30px !important;
         white-space: nowrap !important;
         flex-shrink: 0 !important;
+        background: #f8fafc !important;
+        border-color: #e2e8f0 !important;
     }
 
     .site-header .btn-nav-signin {
-        padding: 6px 12px !important;
-        font-size: 0.78rem !important;
-        min-height: 34px !important;
+        width: 100% !important;
+        justify-content: center !important;
+        padding: 8px 14px !important;
+        font-size: 0.84rem !important;
+        min-height: 38px !important;
     }
 
     /* 2. Compact App Page Heading */
