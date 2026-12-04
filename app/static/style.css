@@ -2003,13 +2003,58 @@ select:focus {
 }
 
 .portal-view-container {
-    background: rgba(255, 255, 255, 0.90);
-    backdrop-filter: blur(8px);
+    background-color: #f4f9fe;
+    background-image: url('/static/img/console-pharma-bg.svg?v=20261204_02');
+    background-repeat: no-repeat;
+    background-size: cover;
+    background-position: center center;
     border: 1px solid var(--line);
     border-top: none;
     border-radius: 0 0 8px 8px;
     padding: 24px;
     box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04);
+}
+
+/* Soft translucent frosted surfaces inside every console page so the subtle pharma backdrop shows through cleanly */
+.portal-view > .card {
+    background: rgba(255, 255, 255, 0.38);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+}
+
+.portal-view .dash-card,
+.portal-view .live-batches-card {
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
+.portal-view .form-section-panel {
+    background: rgba(255, 255, 255, 0.56);
+}
+
+.portal-view .table-container,
+.portal-view .table {
+    background: rgba(255, 255, 255, 0.76);
+}
+
+.portal-view .table th {
+    background: rgba(248, 250, 252, 0.85);
+}
+
+.portal-view .table tbody tr:nth-child(even) td {
+    background: rgba(248, 250, 252, 0.48);
+}
+
+.portal-view .live-batches-card .card-header.flex-header {
+    background: rgba(255, 255, 255, 0.62) !important;
+}
+
+/* Keep form inputs sharp, solid, and high-contrast */
+.portal-view input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.portal-view select,
+.portal-view textarea {
+    background-color: #ffffff;
 }
 
 /* Panel Sections Inside Forms */
@@ -4595,10 +4640,28 @@ label {
     }
 
     .portal-view > .card {
+        background-color: #f4f9fe !important;
+        background-image: url('/static/img/console-pharma-bg.svg?v=20261204_02') !important;
+        background-repeat: no-repeat !important;
+        background-size: cover !important;
+        background-position: center center !important;
         border-radius: 14px !important;
         padding: 14px 12px !important;
         box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06) !important;
         border: 1px solid #dce5f0 !important;
+    }
+
+    #view-dashboard,
+    #view-users,
+    #view-roles {
+        background-color: #f4f9fe;
+        background-image: url('/static/img/console-pharma-bg.svg?v=20261204_02');
+        background-repeat: no-repeat;
+        background-size: cover;
+        background-position: center center;
+        border-radius: 14px;
+        padding: 10px;
+        border: 1px solid #dce5f0;
     }
 
     .portal-view > .card > .card-body {

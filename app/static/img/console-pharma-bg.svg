@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <!-- Soft Modern Clinical Gradient Canvas -->
+    <linearGradient id="console-base-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f1f7fd"/>
+      <stop offset="50%" stop-color="#f8fbff"/>
+      <stop offset="100%" stop-color="#edf8f6"/>
+    </linearGradient>
+
+    <radialGradient id="clinical-glow-tr" cx="88%" cy="14%" r="50%">
+      <stop offset="0%" stop-color="#0284c7" stop-opacity="0.14"/>
+      <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="clinical-glow-bl" cx="12%" cy="86%" r="48%">
+      <stop offset="0%" stop-color="#0d9488" stop-opacity="0.13"/>
+      <stop offset="55%" stop-color="#2dd4bf" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="clinical-glow-center" cx="50%" cy="45%" r="45%">
+      <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="arc-stroke-blue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0284c7" stop-opacity="0.03"/>
+      <stop offset="50%" stop-color="#0284c7" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#0d9488" stop-opacity="0.04"/>
+    </linearGradient>
+
+    <linearGradient id="arc-stroke-teal" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0d9488" stop-opacity="0.03"/>
+      <stop offset="50%" stop-color="#0d9488" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0.03"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Soft Cleanroom Atmosphere Base -->
+  <rect width="1440" height="900" fill="url(#console-base-grad)"/>
+  <rect width="1440" height="900" fill="url(#clinical-glow-tr)"/>
+  <rect width="1440" height="900" fill="url(#clinical-glow-bl)"/>
+  <rect width="1440" height="900" fill="url(#clinical-glow-center)"/>
+
+  <!-- Smooth Architectural Cleanroom Sweep Arcs (Closed-Loop Traceability) -->
+  <g fill="none">
+    <path d="M -80,690 C 260,510 560,795 920,555 C 1180,385 1330,165 1520,105" stroke="url(#arc-stroke-blue)" stroke-width="2.0"/>
+    <path d="M -60,735 C 290,560 595,840 955,600 C 1215,430 1355,215 1540,155" stroke="#0f2d59" stroke-opacity="0.08" stroke-width="1.2"/>
+    <path d="M 160,-40 C 410,195 775,65 1120,260 C 1305,365 1415,495 1520,650" stroke="url(#arc-stroke-teal)" stroke-width="1.8"/>
+    <path d="M -40,210 C 210,115 470,280 760,185 C 1020,100 1230,220 1480,145" stroke="#0284c7" stroke-opacity="0.075" stroke-width="1.2" stroke-dasharray="6,8"/>
+  </g>
+
+  <!-- Top-Right Corner: Precision Sterile Vial & Medical Cross Watermark -->
+  <g transform="translate(1245, 140)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Concentric Precision Calibration Rings -->
+    <circle cx="0" cy="0" r="128" stroke="#0284c7" stroke-opacity="0.11" stroke-width="1.2"/>
+    <circle cx="0" cy="0" r="98" stroke="#0f2d59" stroke-opacity="0.10" stroke-width="1.2" stroke-dasharray="5,7"/>
+    <circle cx="0" cy="0" r="70" stroke="#0d9488" stroke-opacity="0.11" stroke-width="1.1"/>
+
+    <!-- Minimalist Sterile Pharmaceutical Vial Silhouette -->
+    <g transform="translate(-28, -44)" stroke="#0f2d59" stroke-opacity="0.16" stroke-width="1.8">
+      <rect x="14" y="0" width="26" height="9" rx="2.5" fill="#0284c7" fill-opacity="0.06"/>
+      <path d="M18,9 L18,18 L7,28 L7,78 A7,7 0 0,0 14,85 L40,85 A7,7 0 0,0 47,78 L47,28 L36,18 L36,9"/>
+      <!-- Dosage graduation ticks -->
+      <line x1="14" y1="40" x2="23" y2="40" stroke="#0284c7" stroke-opacity="0.18"/>
+      <line x1="14" y1="50" x2="20" y2="50" stroke="#0284c7" stroke-opacity="0.18"/>
+      <line x1="14" y1="60" x2="23" y2="60" stroke="#0284c7" stroke-opacity="0.18"/>
+      <line x1="14" y1="70" x2="20" y2="70" stroke="#0284c7" stroke-opacity="0.18"/>
+      <!-- Subtle liquid fill & meniscus -->
+      <path d="M8,54 Q27,59 46,54 L46,78 A6,6 0 0,1 40,84 L14,84 A6,6 0 0,1 8,78 Z" fill="#0d9488" fill-opacity="0.07" stroke="none"/>
+      <path d="M8,54 Q27,59 46,54" stroke="#0d9488" stroke-opacity="0.18" stroke-width="1.4"/>
+    </g>
+
+    <!-- Subtle Clinical Cross Badge -->
+    <g transform="translate(42, -30)" stroke="#0284c7" stroke-opacity="0.18" stroke-width="1.6" fill="#0284c7" fill-opacity="0.06">
+      <path d="M-4.5,-13 L4.5,-13 L4.5,-4.5 L13,-4.5 L13,4.5 L4.5,4.5 L4.5,13 L-4.5,13 L-4.5,4.5 L-13,4.5 L-13,-4.5 L-4.5,-4.5 Z"/>
+    </g>
+  </g>
+
+  <!-- Bottom-Left Corner: Minimalist Blister / Solid Oral Dosage Matrix -->
+  <g transform="translate(160, 745)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="0" cy="0" r="118" stroke="#0d9488" stroke-opacity="0.10" stroke-width="1.2"/>
+    <circle cx="0" cy="0" r="84" stroke="#0284c7" stroke-opacity="0.10" stroke-width="1.2" stroke-dasharray="4,6"/>
+
+    <!-- Sleek Blister Foil Card Outline -->
+    <g transform="translate(-58, -46) rotate(-10)" stroke="#0f2d59" stroke-opacity="0.14" stroke-width="1.6">
+      <rect x="0" y="0" width="116" height="90" rx="13" fill="#ffffff" fill-opacity="0.25"/>
+      <!-- 3x3 Capsule/Tablet Cavities -->
+      <rect x="15" y="16" width="24" height="13" rx="6.5" stroke="#0284c7" stroke-opacity="0.18" fill="#0284c7" fill-opacity="0.05"/>
+      <line x1="27" y1="16" x2="27" y2="29" stroke="#0284c7" stroke-opacity="0.15"/>
+      <rect x="46" y="16" width="24" height="13" rx="6.5" stroke="#0284c7" stroke-opacity="0.18" fill="#0284c7" fill-opacity="0.05"/>
+      <line x1="58" y1="16" x2="58" y2="29" stroke="#0284c7" stroke-opacity="0.15"/>
+      <rect x="77" y="16" width="24" height="13" rx="6.5" stroke="#0284c7" stroke-opacity="0.18" fill="#0284c7" fill-opacity="0.05"/>
+      <line x1="89" y1="16" x2="89" y2="29" stroke="#0284c7" stroke-opacity="0.15"/>
+
+      <rect x="15" y="38" width="24" height="13" rx="6.5" stroke="#0d9488" stroke-opacity="0.18" fill="#0d9488" fill-opacity="0.05"/>
+      <line x1="27" y1="38" x2="27" y2="51" stroke="#0d9488" stroke-opacity="0.15"/>
+      <rect x="46" y="38" width="24" height="13" rx="6.5" stroke="#0d9488" stroke-opacity="0.18" fill="#0d9488" fill-opacity="0.05"/>
+      <line x1="58" y1="38" x2="58" y2="51" stroke="#0d9488" stroke-opacity="0.15"/>
+      <rect x="77" y="38" width="24" height="13" rx="6.5" stroke="#0d9488" stroke-opacity="0.18" fill="#0d9488" fill-opacity="0.05"/>
+      <line x1="89" y1="38" x2="89" y2="51" stroke="#0d9488" stroke-opacity="0.15"/>
+
+      <rect x="15" y="60" width="24" height="13" rx="6.5" stroke="#0284c7" stroke-opacity="0.18" fill="#0284c7" fill-opacity="0.05"/>
+      <line x1="27" y1="60" x2="27" y2="73" stroke="#0284c7" stroke-opacity="0.15"/>
+      <rect x="46" y="60" width="24" height="13" rx="6.5" stroke="#0284c7" stroke-opacity="0.18" fill="#0284c7" fill-opacity="0.05"/>
+      <line x1="58" y1="60" x2="58" y2="73" stroke="#0284c7" stroke-opacity="0.15"/>
+      <rect x="77" y="60" width="24" height="13" rx="6.5" stroke="#0284c7" stroke-opacity="0.18" fill="#0284c7" fill-opacity="0.05"/>
+      <line x1="89" y1="60" x2="89" y2="73" stroke="#0284c7" stroke-opacity="0.15"/>
+    </g>
+  </g>
+
+  <!-- Bottom-Right Corner: Faint Optical Vision Scanner & GS1 Serialization Frame -->
+  <g transform="translate(1285, 765)" fill="none" stroke-linecap="round">
+    <path d="M-48,-32 L-48,-48 L-32,-48 M32,-48 L48,-48 L48,-32 M-48,32 L-48,48 L-32,48 M32,48 L48,48 L48,32" stroke="#0284c7" stroke-opacity="0.16" stroke-width="1.8"/>
+    <path d="M-28,-28 L-28,28 L28,28" stroke="#0f2d59" stroke-opacity="0.14" stroke-width="1.8"/>
+    <rect x="-16" y="-16" width="9" height="9" rx="1.5" fill="#0284c7" fill-opacity="0.11"/>
+    <rect x="0" y="-16" width="9" height="9" rx="1.5" fill="#0d9488" fill-opacity="0.11"/>
+    <rect x="-16" y="0" width="9" height="9" rx="1.5" fill="#0d9488" fill-opacity="0.11"/>
+    <rect x="16" y="-16" width="7" height="7" rx="1" fill="#0f2d59" fill-opacity="0.10"/>
+    <rect x="16" y="2" width="7" height="7" rx="1" fill="#0284c7" fill-opacity="0.10"/>
+    <rect x="2" y="16" width="7" height="7" rx="1" fill="#0f2d59" fill-opacity="0.10"/>
+  </g>
+
+  <!-- Top-Left Subtle Clinical Precision Corner Brackets & Pulse Line -->
+  <g transform="translate(88, 96)" fill="none" stroke="#0284c7" stroke-opacity="0.14" stroke-width="1.4">
+    <path d="M-26,0 L0,0 L0,-26"/>
+    <circle cx="16" cy="16" r="3.5" fill="#0284c7" fill-opacity="0.12" stroke="none"/>
+    <circle cx="16" cy="16" r="16" stroke-dasharray="3,4" stroke-opacity="0.12"/>
+  </g>
+</svg>
