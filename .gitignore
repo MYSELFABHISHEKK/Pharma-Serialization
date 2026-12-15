@@ -1,5 +1,6 @@
-# Environment variables
+# Environment variables & Python venv
 .env
+.venv/
 
 # Python caching
 __pycache__/
@@ -8,5 +9,11 @@ __pycache__/
 *.pyd
 .pytest_cache/
 
-# Local database volumes
+# Local database volumes, dumps, logs & backups
 mongo_data/
+*.dump
+logs/
+backups/
+deployment/windows/tools/*.exe
+deployment/windows/tools/*.xml
+deployment/windows/wheels/

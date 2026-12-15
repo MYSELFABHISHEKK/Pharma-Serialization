@@ -1,11 +1,33 @@
 from contextlib import asynccontextmanager
 import logging
+from logging.handlers import RotatingFileHandler
+import os
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import text
+from app.core.config import settings
+
+# Anchor working directory when launched as a Windows Service (e.g. from System32)
+if not os.path.isdir("app/static") and os.path.isdir(str(settings.base_dir / "app" / "static")):
+    os.chdir(str(settings.base_dir))
+
+# Configure persistent console + rotating file logs
+_log_dir = settings.resolve_path(settings.LOG_DIR)
+os.makedirs(_log_dir, exist_ok=True)
+_log_format = logging.Formatter("%(asctime)s [%(levelname)s] %(name)s: %(message)s")
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
+logger = logging.getLogger("bt_sn_portal")
+_log_file = str(_log_dir / "bharattraq.log")
+if not any(isinstance(h, RotatingFileHandler) and getattr(h, "baseFilename", None) == os.path.abspath(_log_file) for h in logger.handlers):
+    _file_handler = RotatingFileHandler(_log_file, maxBytes=10 * 1024 * 1024, backupCount=10, encoding="utf-8")
+    _file_handler.setLevel(logging.INFO)
+    _file_handler.setFormatter(_log_format)
+    logger.addHandler(_file_handler)
+
 from app.api.endpoints import router as api_router
 from app.core.database import Base, engine, SessionLocal
 from app.core.security import (
@@ -16,15 +38,16 @@ from app.core.security import (
 )
 from app.models import db_models
 
-# Configure system logs
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger("bt_sn_portal")
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Auto-create all relational database tables (DDL)
-    logger.info("Initializing database tables...")
-    Base.metadata.create_all(bind=engine)
+    logger.info(f"Starting BharatTraq (APP_ENV={settings.APP_ENV}, HOST={settings.HOST}, PORT={settings.PORT}, BASE_DIR={settings.base_dir})")
+    try:
+        # Auto-create all relational database tables (DDL)
+        logger.info("Initializing database tables...")
+        Base.metadata.create_all(bind=engine)
+    except Exception as exc:
+        logger.error(f"Database connection failed during startup: {type(exc).__name__}. Check PostgreSQL Windows service and DATABASE_URL in .env.")
+        raise
     with engine.begin() as conn:
         conn.execute(text('''
             ALTER TABLE products ADD COLUMN IF NOT EXISTS regulatory_authority VARCHAR;
@@ -140,7 +163,7 @@ async def lifespan(app: FastAPI):
                     name="Blister Line 1",
                     plant="TESTPLANT",
                     io_protocol="DIRECT_API",
-                    api_endpoint="http://127.0.0.1:8000/api/v1/l2/mock-controller/line-01",
+                    api_endpoint=f"http://127.0.0.1:{settings.PORT}/api/v1/l2/mock-controller/line-01",
                     shared_folder_path="l2_io/shared_folder/line_01",
                     sftp_host="sftp.pharma.local",
                     sftp_port=22,
@@ -187,6 +210,7 @@ async def lifespan(app: FastAPI):
         db.close()
     logger.info("Database tables initialized.")
     yield
+    logger.info("Shutting down BharatTraq cleanly.")
 
 app = FastAPI(
     title="BT SN Portal - Track & Trace",
@@ -280,3 +304,8 @@ app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
 # Register API Router
 app.include_router(api_router)
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run("app.main:app", host=settings.HOST, port=settings.PORT, proxy_headers=True)

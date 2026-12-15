@@ -420,7 +420,7 @@ def test_line_io(
     msg = ""
 
     if protocol == "DIRECT_API":
-        endpoint = line.api_endpoint or f"http://127.0.0.1:8000/api/v1/l2/mock-controller/{line_id.lower()}"
+        endpoint = line.api_endpoint or f"http://127.0.0.1:{settings.PORT}/api/v1/l2/mock-controller/{line_id.lower()}"
         details = {"protocol": "DIRECT_API", "endpoint": endpoint, "socket_status": "READY"}
         msg = f"Direct TCP/IP socket endpoint verified: {endpoint}"
     elif protocol == "SHARED_FOLDER":

@@ -2798,7 +2798,7 @@ function setupEventListeners() {
         const directInput = document.getElementById("line-api-endpoint");
         const lineIdVal = (document.getElementById("line-id-input")?.value || "line-04").toLowerCase();
         if (directInput && !directInput.value && e.target.value === "DIRECT_API") {
-            directInput.value = `http://127.0.0.1:8000/api/v1/l2/mock-controller/${lineIdVal}`;
+            directInput.value = `${window.location.origin}/api/v1/l2/mock-controller/${lineIdVal}`;
         }
     });
 

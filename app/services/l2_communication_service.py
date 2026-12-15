@@ -17,6 +17,7 @@ from app.models.db_models import (
     L2Response, L2ResponseItem,
     FileTransferLog
 )
+from app.core.config import settings
 from app.repositories.audit_log_repository import AuditLogRepository
 
 logger = logging.getLogger("bt_sn_portal")
@@ -164,7 +165,7 @@ class L2CommunicationService:
                 msg = "Manual File Exchange staging directories validated and ready for operator download/upload."
 
             elif protocol == "DIRECT_API":
-                endpoint = line.api_endpoint or (f"{line.api_base_url}/dispatch" if line.api_base_url else f"http://127.0.0.1:8000/api/v1/l2/mock-controller/{line_id.lower()}")
+                endpoint = line.api_endpoint or (f"{line.api_base_url}/dispatch" if line.api_base_url else f"http://127.0.0.1:{settings.PORT}/api/v1/l2/mock-controller/{line_id.lower()}")
                 timeout = float(line.connection_timeout or 5.0)
 
                 # Test HTTP connection
@@ -465,7 +466,7 @@ class L2CommunicationService:
                 f.write(payload_content)
             file_path_saved = api_file
 
-            endpoint = line.api_endpoint or (f"{line.api_base_url}/dispatch" if line.api_base_url else f"http://127.0.0.1:8000/api/v1/l2/mock-controller/{line_id.lower()}")
+            endpoint = line.api_endpoint or (f"{line.api_base_url}/dispatch" if line.api_base_url else f"http://127.0.0.1:{settings.PORT}/api/v1/l2/mock-controller/{line_id.lower()}")
             api_ref = endpoint
             timeout = float(line.request_timeout or 30.0)
             retries = int(line.retry_count or 3)
