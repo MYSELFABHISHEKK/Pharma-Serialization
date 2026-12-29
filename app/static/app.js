@@ -230,7 +230,7 @@ function filterNavigationByPermissions() {
     const canUserMgmt = hasPermission("user_management", "view");
     const canRoles = hasPermission("roles", "view");
     if (adminDropdown) {
-        adminDropdown.style.display = (canUserMgmt || canRoles) ? "inline-block" : "none";
+        adminDropdown.style.display = (canUserMgmt || canRoles) ? "" : "none";
     }
     const adminTab = document.getElementById("nav-btn-users");
     if (adminTab) adminTab.style.display = canUserMgmt ? "" : "none";
@@ -312,7 +312,7 @@ function updateAuthUI() {
         const canUserMgmt = hasPermission("user_management", "view");
         const canRoles = hasPermission("roles", "view");
         if (adminDropdown) {
-            adminDropdown.style.display = (canUserMgmt || canRoles) ? "inline-block" : "none";
+            adminDropdown.style.display = (canUserMgmt || canRoles) ? "" : "none";
         }
         if (adminTab) {
             adminTab.style.display = canUserMgmt ? "" : "none";
@@ -1294,34 +1294,156 @@ function initApp() {
 }
 
 function setupDropdownToggles() {
-    // Close all dropdowns helper
-    function closeAllDropdowns() {
-        document.querySelectorAll(".portal-nav-dropdown-content").forEach(c => {
-            c.classList.remove("show-dropdown");
-        });
-        document.querySelectorAll(".portal-nav-nested-item").forEach(item => {
-            item.classList.remove("is-open");
+    const navEl = document.querySelector(".portal-nav");
+    const sidebarEl = document.getElementById("portal-sidebar");
+    const toggleSidebarBtn = document.getElementById("btn-sidebar-toggle");
+    const closeSidebarBtn = document.getElementById("btn-sidebar-close");
+    const backdropEl = document.getElementById("sidebar-backdrop");
+    if (!navEl) return;
+
+    function isVisibleElement(el) {
+        return !!(el && el.offsetParent !== null && getComputedStyle(el).display !== "none");
+    }
+
+    function isTabletRail() {
+        return window.innerWidth >= 769 && window.innerWidth <= 1080;
+    }
+
+    function openMobileSidebar() {
+        if (!sidebarEl) return;
+        sidebarEl.classList.add("drawer-open");
+        if (backdropEl) backdropEl.classList.add("is-visible");
+        if (toggleSidebarBtn) toggleSidebarBtn.setAttribute("aria-expanded", "true");
+    }
+
+    function closeMobileSidebar() {
+        if (!sidebarEl) return;
+        sidebarEl.classList.remove("drawer-open");
+        if (backdropEl) backdropEl.classList.remove("is-visible");
+        if (toggleSidebarBtn) toggleSidebarBtn.setAttribute("aria-expanded", "false");
+    }
+
+    if (toggleSidebarBtn && !toggleSidebarBtn.dataset.sidebarBound) {
+        toggleSidebarBtn.dataset.sidebarBound = "1";
+        toggleSidebarBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (sidebarEl && sidebarEl.classList.contains("drawer-open")) {
+                closeMobileSidebar();
+            } else {
+                openMobileSidebar();
+            }
         });
     }
 
-    // Toggle buttons (parent dropdown labels) — only open/close the dropdown
-    document.querySelectorAll(".portal-nav-toggle").forEach(toggleBtn => {
+    if (closeSidebarBtn && !closeSidebarBtn.dataset.sidebarBound) {
+        closeSidebarBtn.dataset.sidebarBound = "1";
+        closeSidebarBtn.addEventListener("click", () => {
+            closeMobileSidebar();
+            if (toggleSidebarBtn) toggleSidebarBtn.focus();
+        });
+    }
+
+    if (backdropEl && !backdropEl.dataset.sidebarBound) {
+        backdropEl.dataset.sidebarBound = "1";
+        backdropEl.addEventListener("click", () => {
+            closeMobileSidebar();
+        });
+    }
+
+    function getTopLevelTriggers() {
+        return Array.from(
+            navEl.querySelectorAll(":scope > .portal-nav-btn, :scope > .portal-nav-dropdown > .portal-nav-toggle")
+        ).filter(isVisibleElement);
+    }
+
+    function getMenuItems(menuEl) {
+        if (!menuEl) return [];
+        const items = [];
+        Array.from(menuEl.children).forEach(child => {
+            if (!isVisibleElement(child)) return;
+            if (child.classList.contains("portal-nav-nested-item")) {
+                const nestedToggle = child.querySelector(":scope > .portal-nav-nested-toggle");
+                if (isVisibleElement(nestedToggle)) items.push(nestedToggle);
+            } else if (child.classList.contains("portal-nav-sub-btn")) {
+                items.push(child);
+            }
+        });
+        return items;
+    }
+
+    // Close all dropdowns helper
+    function closeAllDropdowns() {
+        navEl.querySelectorAll(".portal-nav-dropdown").forEach(dd => {
+            dd.classList.remove("is-open");
+            const toggle = dd.querySelector(":scope > .portal-nav-toggle");
+            if (toggle) toggle.setAttribute("aria-expanded", "false");
+        });
+        navEl.querySelectorAll(".portal-nav-dropdown-content").forEach(c => {
+            c.classList.remove("show-dropdown");
+        });
+        navEl.querySelectorAll(".portal-nav-nested-item").forEach(item => {
+            item.classList.remove("is-open");
+            const nestedToggle = item.querySelector(":scope > .portal-nav-nested-toggle");
+            if (nestedToggle) nestedToggle.setAttribute("aria-expanded", "false");
+        });
+    }
+
+    function openDropdown(dropdownEl, focusFirst = false) {
+        if (!dropdownEl) return;
+        const toggleBtn = dropdownEl.querySelector(":scope > .portal-nav-toggle");
+        const content = dropdownEl.querySelector(":scope > .portal-nav-dropdown-content");
+        if (!toggleBtn || !content) return;
+        closeAllDropdowns();
+        dropdownEl.classList.add("is-open");
+        content.classList.add("show-dropdown");
+        toggleBtn.setAttribute("aria-expanded", "true");
+        if (focusFirst) {
+            const firstItem = getMenuItems(content)[0];
+            if (firstItem) firstItem.focus();
+        }
+    }
+
+    function openNestedItem(nestedItem, focusFirst = false) {
+        if (!nestedItem) return;
+        const parentMenu = nestedItem.parentElement;
+        if (parentMenu) {
+            parentMenu.querySelectorAll(":scope > .portal-nav-nested-item").forEach(item => {
+                if (item !== nestedItem) {
+                    item.classList.remove("is-open");
+                    const t = item.querySelector(":scope > .portal-nav-nested-toggle");
+                    if (t) t.setAttribute("aria-expanded", "false");
+                }
+            });
+        }
+        nestedItem.classList.add("is-open");
+        const toggle = nestedItem.querySelector(":scope > .portal-nav-nested-toggle");
+        if (toggle) toggle.setAttribute("aria-expanded", "true");
+        if (focusFirst) {
+            const nestedMenu = nestedItem.querySelector(":scope > .portal-nav-nested-menu");
+            const firstSub = getMenuItems(nestedMenu)[0];
+            if (firstSub) firstSub.focus();
+        }
+    }
+
+    // Toggle buttons (parent dropdown labels) — expand/collapse accordion or tablet flyout
+    navEl.querySelectorAll(".portal-nav-toggle").forEach(toggleBtn => {
         if (toggleBtn.dataset.navDropdownBound) return;
         toggleBtn.dataset.navDropdownBound = "1";
         toggleBtn.addEventListener("click", (e) => {
             e.stopPropagation();
+            const dropdownEl = toggleBtn.closest(".portal-nav-dropdown");
             const content = toggleBtn.nextElementSibling;
-            if (!content) return;
+            if (!dropdownEl || !content) return;
             const isOpen = content.classList.contains("show-dropdown");
             closeAllDropdowns();
             if (!isOpen) {
-                content.classList.add("show-dropdown");
+                openDropdown(dropdownEl, false);
             }
         });
     });
 
-    // Nested toggles (e.g., Product, GTIN's)
-    document.querySelectorAll(".portal-nav-nested-toggle").forEach(toggle => {
+    // Nested toggles (e.g., Product, GTIN's, Line, Verification)
+    navEl.querySelectorAll(".portal-nav-nested-toggle").forEach(toggle => {
         if (toggle.dataset.navNestedBound) return;
         toggle.dataset.navNestedBound = "1";
         toggle.addEventListener("click", (e) => {
@@ -1329,21 +1451,137 @@ function setupDropdownToggles() {
             const parent = toggle.closest(".portal-nav-nested-item");
             if (!parent) return;
             const wasOpen = parent.classList.contains("is-open");
-            parent.parentElement.querySelectorAll(".portal-nav-nested-item").forEach(item => {
+            parent.parentElement.querySelectorAll(":scope > .portal-nav-nested-item").forEach(item => {
                 item.classList.remove("is-open");
+                const t = item.querySelector(":scope > .portal-nav-nested-toggle");
+                if (t) t.setAttribute("aria-expanded", "false");
             });
             if (!wasOpen) {
-                parent.classList.add("is-open");
+                openNestedItem(parent, false);
             }
         });
     });
 
-    // Close dropdowns when clicking anywhere outside the nav
-    document.addEventListener("click", (e) => {
-        if (!e.target.closest(".portal-nav-dropdown")) {
-            closeAllDropdowns();
-        }
-    });
+    // Vertical sidebar keyboard navigation & Escape handling
+    if (!navEl.dataset.navKeyboardBound) {
+        navEl.dataset.navKeyboardBound = "1";
+
+        navEl.addEventListener("pointermove", () => {
+            navEl.classList.remove("keyboard-nav-active");
+        });
+
+        navEl.addEventListener("keydown", (e) => {
+            const activeEl = document.activeElement;
+            if (!activeEl || !navEl.contains(activeEl)) return;
+            navEl.classList.add("keyboard-nav-active");
+
+            const topTriggers = getTopLevelTriggers();
+            const topIdx = topTriggers.indexOf(activeEl);
+
+            if (topIdx !== -1) {
+                if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                    e.preventDefault();
+                    const dir = e.key === "ArrowDown" ? 1 : -1;
+                    const nextTrigger = topTriggers[(topIdx + dir + topTriggers.length) % topTriggers.length];
+                    nextTrigger.focus();
+                } else if (e.key === "Home") {
+                    e.preventDefault();
+                    if (topTriggers[0]) topTriggers[0].focus();
+                } else if (e.key === "End") {
+                    e.preventDefault();
+                    if (topTriggers.length) topTriggers[topTriggers.length - 1].focus();
+                } else if (e.key === "ArrowRight") {
+                    if (activeEl.classList.contains("portal-nav-toggle")) {
+                        e.preventDefault();
+                        openDropdown(activeEl.closest(".portal-nav-dropdown"), true);
+                    }
+                } else if (e.key === "ArrowLeft" || e.key === "Escape") {
+                    e.preventDefault();
+                    closeAllDropdowns();
+                    if (e.key === "Escape" && window.innerWidth <= 768) {
+                        closeMobileSidebar();
+                        if (toggleSidebarBtn) toggleSidebarBtn.focus();
+                    }
+                }
+                return;
+            }
+
+            const nestedMenu = activeEl.closest(".portal-nav-nested-menu");
+            if (nestedMenu) {
+                const nestedItems = getMenuItems(nestedMenu);
+                const idx = nestedItems.indexOf(activeEl);
+                if (e.key === "ArrowDown" && nestedItems.length) {
+                    e.preventDefault();
+                    nestedItems[(idx + 1) % nestedItems.length].focus();
+                } else if (e.key === "ArrowUp" && nestedItems.length) {
+                    e.preventDefault();
+                    nestedItems[(idx - 1 + nestedItems.length) % nestedItems.length].focus();
+                } else if (e.key === "ArrowLeft" || e.key === "Escape") {
+                    e.preventDefault();
+                    const nestedItem = nestedMenu.closest(".portal-nav-nested-item");
+                    if (nestedItem) {
+                        nestedItem.classList.remove("is-open");
+                        const t = nestedItem.querySelector(":scope > .portal-nav-nested-toggle");
+                        if (t) {
+                            t.setAttribute("aria-expanded", "false");
+                            t.focus();
+                        }
+                    }
+                }
+                return;
+            }
+
+            const dropContent = activeEl.closest(".portal-nav-dropdown-content");
+            if (dropContent) {
+                const items = getMenuItems(dropContent);
+                const idx = items.indexOf(activeEl);
+                if (e.key === "ArrowDown" && items.length) {
+                    e.preventDefault();
+                    items[(idx + 1) % items.length].focus();
+                } else if (e.key === "ArrowUp" && items.length) {
+                    e.preventDefault();
+                    items[(idx - 1 + items.length) % items.length].focus();
+                } else if (e.key === "ArrowRight" && activeEl.classList.contains("portal-nav-nested-toggle")) {
+                    e.preventDefault();
+                    openNestedItem(activeEl.closest(".portal-nav-nested-item"), true);
+                } else if (e.key === "ArrowLeft" || e.key === "Escape") {
+                    e.preventDefault();
+                    const dropdownEl = dropContent.closest(".portal-nav-dropdown");
+                    const toggle = dropdownEl ? dropdownEl.querySelector(":scope > .portal-nav-toggle") : null;
+                    closeAllDropdowns();
+                    if (toggle) toggle.focus();
+                }
+            }
+        });
+
+        navEl.addEventListener("focusout", (e) => {
+            if (isTabletRail() && (!e.relatedTarget || !navEl.contains(e.relatedTarget))) {
+                closeAllDropdowns();
+            }
+        });
+    }
+
+    // Expose helpers for routing clicks
+    window.closePortalNavDropdowns = closeAllDropdowns;
+    window.closeMobileSidebar = closeMobileSidebar;
+
+    // Close tablet flyouts on outside click; close mobile drawer on Escape
+    if (!document.body.dataset.navOutsideClickBound) {
+        document.body.dataset.navOutsideClickBound = "1";
+        document.addEventListener("click", (e) => {
+            if (!e.target.closest(".portal-nav-dropdown")) {
+                if (isTabletRail()) {
+                    closeAllDropdowns();
+                }
+            }
+        });
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape" && sidebarEl && sidebarEl.classList.contains("drawer-open")) {
+                closeMobileSidebar();
+                if (toggleSidebarBtn) toggleSidebarBtn.focus();
+            }
+        });
+    }
 }
 
 // ----------------- Routing & Tab Switching -----------------
@@ -1352,6 +1590,12 @@ function setupRouting() {
     document.querySelectorAll(".portal-nav-btn[data-view]").forEach(btn => {
         btn.addEventListener("click", (e) => {
             e.stopPropagation();
+            if (typeof window.closePortalNavDropdowns === "function") {
+                window.closePortalNavDropdowns();
+            }
+            if (typeof window.closeMobileSidebar === "function") {
+                window.closeMobileSidebar();
+            }
             switchView(btn.getAttribute("data-view"));
         });
     });
@@ -1360,13 +1604,12 @@ function setupRouting() {
     document.querySelectorAll(".portal-nav-sub-btn[data-view]").forEach(btn => {
         btn.addEventListener("click", (e) => {
             e.stopPropagation();
-            // Close all dropdowns
-            document.querySelectorAll(".portal-nav-dropdown-content").forEach(c => {
-                c.classList.remove("show-dropdown");
-            });
-            document.querySelectorAll(".portal-nav-nested-item").forEach(item => {
-                item.classList.remove("is-open");
-            });
+            if (window.innerWidth <= 1080 && typeof window.closePortalNavDropdowns === "function") {
+                window.closePortalNavDropdowns();
+            }
+            if (typeof window.closeMobileSidebar === "function") {
+                window.closeMobileSidebar();
+            }
 
             const viewId = btn.getAttribute("data-view");
             // Reset forms when navigating to add views
@@ -1468,6 +1711,9 @@ async function loadProducts() {
         if (res.ok) {
             registeredProducts = await res.json();
             renderProductList(registeredProducts);
+            if (Array.isArray(registeredBatches) && registeredBatches.length > 0) {
+                renderBatchList(registeredBatches);
+            }
             loadAllCounts();
             populateProductDropdowns();
         }
@@ -1682,7 +1928,7 @@ function renderBatchList(batches) {
     tbody.innerHTML = "";
 
     if (batches.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="10" class="text-center">No batch generations found.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center">No batch generations found.</td></tr>`;
         return;
     }
 
@@ -1698,8 +1944,9 @@ function renderBatchList(batches) {
         else if (b.status === "CLOSED") { statusClass = "badge-dark"; statusLabel = "🔒 CLOSED"; }
         else if (b.status === "FAILED") { statusClass = "badge-danger"; }
 
-        const seqRange = (b.start_sequence && b.end_sequence) ? `${b.start_sequence} - ${b.end_sequence}` : "N/A";
-        
+        const prod = registeredProducts.find(p => p.product_id === b.product_id);
+        const prodName = prod ? prod.name : "N/A";
+
         let actionButtons = [];
         
         // Phase 2: Load
@@ -1722,23 +1969,17 @@ function renderBatchList(batches) {
 
         // Compliance Reports
         if (b.status === "RECONCILED" || b.status === "CLOSED" || b.reconciled_good_count !== null) {
-            actionButtons.push(`<button class="btn secondary-btn btn-sm" onclick="window.downloadXmlReport('${b.batch_id}')" style="margin-right:4px;" title="Export GS1 EPCIS XML compliance report">XML</button>`);
+            actionButtons.push(`<button class="btn secondary-btn btn-sm" onclick="window.downloadXmlReport('${b.batch_id}')" style="margin-right:4px;" title="Export GS1 EPCIS XML compliance report">EPCIS</button>`);
             actionButtons.push(`<button class="btn secondary-btn btn-sm" onclick="window.showBatchSummary('${b.batch_id}')" style="margin-right:4px;" title="View Batch Summary and Metrics">Summary</button>`);
         }
 
-        // Always allow Verify
-        actionButtons.push(`<button class="btn secondary-btn btn-sm" onclick="window.verifyDirectSerial('${b.batch_id}')">Verify</button>`);
-
         tr.innerHTML = `
-            <td><strong>${b.batch_id}</strong></td>
-            <td>${b.product_id}</td>
-            <td>${b.requested_quantity}</td>
-            <td>${b.generated_quantity}</td>
-            <td><code>${seqRange}</code></td>
-            <td>${b.batch_lot}</td>
-            <td>${formatExpiryForDisplay(b.expiry_date)}</td>
+            <td><strong>${escapeHtml(b.batch_lot || "N/A")}</strong></td>
+            <td>${escapeHtml(b.product_id || "N/A")}</td>
+            <td>${escapeHtml(prodName)}</td>
+            <td>${escapeHtml(formatPharmaDateForDisplay(b.mfg_date))}</td>
+            <td>${escapeHtml(formatExpiryForDisplay(b.expiry_date))}</td>
             <td><span class="badge ${statusClass}">${statusLabel}</span></td>
-            <td><span class="badge ${b.aggregated_batch ? 'badge-info' : 'badge-secondary'}">${b.aggregated_batch ? 'Yes' : 'No'}</span></td>
             <td>${actionButtons.join(" ")}</td>
         `;
         tbody.appendChild(tr);
@@ -1806,14 +2047,13 @@ function renderLiveBatches(batches) {
         const prodName = prod ? prod.name : b.product_id;
         const timeStr = formatBatchTimestamp(b.created_at);
         const qty = (b.generated_quantity || b.requested_quantity || 0).toLocaleString();
-        const lotBadge = b.batch_lot ? `<span class="badge badge-secondary" style="font-size:0.72rem; margin-left:6px; font-weight:500; font-family:'JetBrains Mono', SFMono-Regular, Menlo, Monaco, Consolas, monospace;">Lot: ${escapeHtml(b.batch_lot)}</span>` : "";
+        const lotDisplay = b.batch_lot || b.batch_id || "—";
         const lineSubtitle = b.line_id ? `<div style="font-size:0.75rem; color:#64748b; margin-top:2px;">Packaging Line: <strong>${escapeHtml(b.line_id)}</strong></div>` : "";
 
         tr.innerHTML = `
             <td>
                 <div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
-                    <strong style="color:#0f172a; font-size:0.84rem; font-family:'JetBrains Mono', SFMono-Regular, Menlo, Monaco, Consolas, monospace; letter-spacing:-0.01em;">${escapeHtml(b.batch_id)}</strong>
-                    ${lotBadge}
+                    <strong style="color:#0f172a; font-size:0.84rem; font-family:'JetBrains Mono', SFMono-Regular, Menlo, Monaco, Consolas, monospace; letter-spacing:-0.01em;">${escapeHtml(lotDisplay)}</strong>
                 </div>
                 ${lineSubtitle}
             </td>
@@ -3978,13 +4218,32 @@ function generateUUID() {
     });
 }
 
-function formatExpiryForDisplay(val) {
+function formatPharmaDateForDisplay(val) {
     if (!val) return "N/A";
     const clean = String(val).trim();
     if (/^\d{6}$/.test(clean)) {
         return `20${clean.slice(0, 2)}-${clean.slice(2, 4)}-${clean.slice(4, 6)}`;
     }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) {
+        return clean;
+    }
+    const dmySlash = clean.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (dmySlash) {
+        return `${dmySlash[3]}-${dmySlash[2]}-${dmySlash[1]}`;
+    }
+    const ymdSlash = clean.match(/^(\d{4})\/(\d{2})\/(\d{2})$/);
+    if (ymdSlash) {
+        return `${ymdSlash[1]}-${ymdSlash[2]}-${ymdSlash[3]}`;
+    }
+    const dmyDash = clean.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+    if (dmyDash) {
+        return `${dmyDash[3]}-${dmyDash[2]}-${dmyDash[1]}`;
+    }
     return clean;
+}
+
+function formatExpiryForDisplay(val) {
+    return formatPharmaDateForDisplay(val);
 }
 
 function generateNewBatchIdempotencyKey() {

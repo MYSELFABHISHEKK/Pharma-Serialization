@@ -9,17 +9,22 @@
     <meta name="mobile-web-app-capable" content="yes">
     <title>BT SN Portal | Serialization & Track Trace</title>
     <!-- Offline Plant Intranet Ready Font Stack (No External Google Fonts Dependency) -->
-    <link rel="stylesheet" href="/static/style.css?v=20261208_01">
+    <link rel="stylesheet" href="/static/style.css?v=20261229_03">
 </head>
 <body>
     <header class="site-header">
-        <a class="brand" href="#top" aria-label="BT SN Portal home">
-            <span class="brand-mark"><img src="/static/img/logo.png" alt="BT Pharmaceuticals Logo"></span>
-            <div class="brand-text-wrap">
-                <span class="brand-title">BT PHARMACEUTICALS</span>
-                <span class="brand-subtitle">Serialization &amp; Track-and-Trace Quality System</span>
-            </div>
-        </a>
+        <div class="header-left-group">
+            <button type="button" class="btn-sidebar-toggle" id="btn-sidebar-toggle" aria-label="Open navigation menu" aria-controls="portal-sidebar" aria-expanded="false">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+            </button>
+            <a class="brand" href="#top" aria-label="BT SN Portal home">
+                <span class="brand-mark"><img src="/static/img/logo.png" alt="BT Portal Logo"></span>
+                <div class="brand-text-wrap">
+                    <span class="brand-title">BT PORTAL</span>
+                    <span class="brand-subtitle">Serialization &amp; Track-and-Trace Quality System</span>
+                </div>
+            </a>
+        </div>
         <nav class="site-nav" aria-label="Primary navigation">
             <div class="auth-header-wrapper" id="auth-header-wrapper">
                 <button type="button" class="btn-nav-signin" id="btn-header-login" onclick="if(window.showAuthOverlay) window.showAuthOverlay();">
@@ -30,105 +35,142 @@
         </nav>
     </header>
 
-    <main id="top">
-        <section class="serialization-section" id="serialization">
-            <div class="portal-header-row">
-                <div class="section-heading">
-                    <p class="eyebrow">Live Portal Facility</p>
-                    <h2>BT SN Portal Management Console</h2>
-                    <p>Register products, configure GTIN structures, generate serial batches, view audit changelogs, and run verification.</p>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Permanent Left Vertical Sidebar -->
+    <aside class="portal-sidebar" id="portal-sidebar" aria-label="Application sidebar">
+        <div class="sidebar-mobile-head">
+            <span class="sidebar-mobile-title">NAVIGATION</span>
+            <button type="button" class="btn-sidebar-close" id="btn-sidebar-close" aria-label="Close navigation menu">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+        </div>
+        <nav class="portal-nav" aria-label="Workspace navigation">
+            <button type="button" class="portal-nav-btn active" data-view="view-dashboard" title="DASHBOARD">
+                <span class="nav-btn-main">
+                    <span class="nav-lucide-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"></rect><rect width="7" height="5" x="14" y="3" rx="1"></rect><rect width="7" height="9" x="14" y="12" rx="1"></rect><rect width="7" height="5" x="3" y="16" rx="1"></rect></svg></span>
+                    <span class="nav-item-label">DASHBOARD</span>
+                </span>
+            </button>
+            <div class="portal-nav-dropdown">
+                <button type="button" class="portal-nav-btn portal-nav-toggle" aria-haspopup="true" aria-expanded="false" title="PRODUCTS">
+                    <span class="nav-btn-main">
+                        <span class="nav-lucide-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"></path><path d="m8.5 8.5 7 7"></path></svg></span>
+                        <span class="nav-item-label">PRODUCTS</span>
+                    </span>
+                    <span class="arrow-down" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"></polyline></svg></span>
+                </button>
+                <div class="portal-nav-dropdown-content" role="menu" aria-label="Products menu">
+                    <!-- 1. Product Submenu -->
+                    <div class="portal-nav-nested-item" id="nested-menu-product">
+                        <button type="button" class="portal-nav-nested-toggle" aria-haspopup="true" aria-expanded="false">
+                            <span>1. Product</span>
+                            <span class="nested-caret" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 4 10 8 6 12"></polyline></svg></span>
+                        </button>
+                        <div class="portal-nav-nested-menu" role="menu" aria-label="Product actions">
+                            <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-product-add" id="sub-add-product">Add Product</button>
+                            <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-product-list" id="sub-manage-products">Manage Product</button>
+                        </div>
+                    </div>
+
+                    <!-- 2. GTIN's Submenu -->
+                    <div class="portal-nav-nested-item" id="nested-menu-gtin">
+                        <button type="button" class="portal-nav-nested-toggle" aria-haspopup="true" aria-expanded="false">
+                            <span>2. GTIN's</span>
+                            <span class="nested-caret" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 4 10 8 6 12"></polyline></svg></span>
+                        </button>
+                        <div class="portal-nav-nested-menu" role="menu" aria-label="GTIN actions">
+                            <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-gtin-add" id="sub-add-gtin">Add GTIN</button>
+                            <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-gtin-list" id="sub-manage-gtins">Manage GTIN Store</button>
+                        </div>
+                    </div>
+
+                    <!-- 3. Import S/N -->
+                    <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-sn-import" id="sub-import-sn">3. Import S/N</button>
                 </div>
             </div>
-
-            <!-- Dashboard Sub Navigation -->
-            <nav class="portal-nav">
-                <button class="portal-nav-btn active" data-view="view-dashboard">DASHBOARD</button>
-                <div class="portal-nav-dropdown">
-                    <button class="portal-nav-btn portal-nav-toggle">PRODUCTS <span class="arrow-down">▼</span></button>
-                    <div class="portal-nav-dropdown-content">
-                        <!-- 1. Product Submenu -->
-                        <div class="portal-nav-nested-item" id="nested-menu-product">
-                            <button type="button" class="portal-nav-nested-toggle">
-                                <span>1. Product</span>
-                                <span class="nested-caret">›</span>
-                            </button>
-                            <div class="portal-nav-nested-menu">
-                                <button class="portal-nav-sub-btn" data-view="view-product-add" id="sub-add-product">Add Product</button>
-                                <button class="portal-nav-sub-btn" data-view="view-product-list" id="sub-manage-products">Manage Product</button>
-                            </div>
+            <div class="portal-nav-dropdown">
+                <button type="button" class="portal-nav-btn portal-nav-toggle" aria-haspopup="true" aria-expanded="false" title="LINES">
+                    <span class="nav-btn-main">
+                        <span class="nav-lucide-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="16" x="4" y="4" rx="2"></rect><rect width="6" height="6" x="9" y="9" rx="1"></rect><path d="M15 2v2"></path><path d="M15 20v2"></path><path d="M2 15h2"></path><path d="M2 9h2"></path><path d="M20 15h2"></path><path d="M20 9h2"></path><path d="M9 2v2"></path><path d="M9 20v2"></path></svg></span>
+                        <span class="nav-item-label">LINES</span>
+                    </span>
+                    <span class="arrow-down" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"></polyline></svg></span>
+                </button>
+                <div class="portal-nav-dropdown-content" role="menu" aria-label="Lines menu">
+                    <!-- 1. Line Submenu -->
+                    <div class="portal-nav-nested-item" id="nested-menu-line">
+                        <button type="button" class="portal-nav-nested-toggle" aria-haspopup="true" aria-expanded="false">
+                            <span>1. Line</span>
+                            <span class="nested-caret" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 4 10 8 6 12"></polyline></svg></span>
+                        </button>
+                        <div class="portal-nav-nested-menu" role="menu" aria-label="Line actions">
+                            <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-line-add" id="sub-add-line">Add Line</button>
+                            <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-line-list" id="sub-manage-lines">Manage Lines</button>
                         </div>
-
-                        <!-- 2. GTIN's Submenu -->
-                        <div class="portal-nav-nested-item" id="nested-menu-gtin">
-                            <button type="button" class="portal-nav-nested-toggle">
-                                <span>2. GTIN's</span>
-                                <span class="nested-caret">›</span>
-                            </button>
-                            <div class="portal-nav-nested-menu">
-                                <button class="portal-nav-sub-btn" data-view="view-gtin-add" id="sub-add-gtin">Add GTIN</button>
-                                <button class="portal-nav-sub-btn" data-view="view-gtin-list" id="sub-manage-gtins">Manage GTIN Store</button>
-                            </div>
-                        </div>
-
-                        <!-- 3. Import S/N -->
-                        <button class="portal-nav-sub-btn" data-view="view-sn-import" id="sub-import-sn">3. Import S/N</button>
                     </div>
-                </div>
-                <div class="portal-nav-dropdown">
-                    <button class="portal-nav-btn portal-nav-toggle">LINES <span class="arrow-down">▼</span></button>
-                    <div class="portal-nav-dropdown-content">
-                        <!-- 1. Line Submenu -->
-                        <div class="portal-nav-nested-item" id="nested-menu-line">
-                            <button type="button" class="portal-nav-nested-toggle">
-                                <span>1. Line</span>
-                                <span class="nested-caret">›</span>
-                            </button>
-                            <div class="portal-nav-nested-menu">
-                                <button class="portal-nav-sub-btn" data-view="view-line-add" id="sub-add-line">Add Line</button>
-                                <button class="portal-nav-sub-btn" data-view="view-line-list" id="sub-manage-lines">Manage Lines</button>
-                            </div>
-                        </div>
 
-                        <!-- 2. Add I/O -->
-                        <button class="portal-nav-sub-btn" data-view="view-line-io" id="sub-add-io">2. Add I/O</button>
-                    </div>
+                    <!-- 2. Add I/O -->
+                    <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-line-io" id="sub-add-io">2. Add I/O</button>
                 </div>
-                <div class="portal-nav-dropdown">
-                    <button class="portal-nav-btn portal-nav-toggle">BATCH <span class="arrow-down">▼</span></button>
-                    <div class="portal-nav-dropdown-content">
-                        <button class="portal-nav-sub-btn" data-view="view-batch-add" id="sub-add-batch">1. Add / Edit Batch</button>
-                        <button class="portal-nav-sub-btn" data-view="view-batch-list" id="sub-manage-batch">2. Manage Batch</button>
-                        <button class="portal-nav-sub-btn" data-view="view-batch-xml" id="sub-xml-report">3. XML Report</button>
-                    </div>
+            </div>
+            <div class="portal-nav-dropdown">
+                <button type="button" class="portal-nav-btn portal-nav-toggle" aria-haspopup="true" aria-expanded="false" title="BATCH">
+                    <span class="nav-btn-main">
+                        <span class="nav-lucide-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 9.4 7.55 4.24"></path><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.29 7 12 12 20.71 7"></polyline><line x1="12" y1="22" x2="12" y2="12"></line></svg></span>
+                        <span class="nav-item-label">BATCH</span>
+                    </span>
+                    <span class="arrow-down" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"></polyline></svg></span>
+                </button>
+                <div class="portal-nav-dropdown-content" role="menu" aria-label="Batch menu">
+                    <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-batch-add" id="sub-add-batch">1. Add / Edit Batch</button>
+                    <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-batch-list" id="sub-manage-batch">2. Manage Batch</button>
+                    <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-batch-xml" id="sub-xml-report">3. XML Report</button>
                 </div>
-                <div class="portal-nav-dropdown">
-                    <button class="portal-nav-btn portal-nav-toggle">REPORTS <span class="arrow-down">▼</span></button>
-                    <div class="portal-nav-dropdown-content">
-                        <button class="portal-nav-sub-btn" data-view="view-audit-logs" id="sub-audit-logs">1. Audit Report</button>
-                        <button class="portal-nav-sub-btn" data-view="view-report-summary" id="sub-batch-summary">2. Batch Summary</button>
-                        <button class="portal-nav-sub-btn" data-view="view-report-detail" id="sub-batch-report">3. Batch Report</button>
-                        <!-- 4. Verification & Generation Submenu -->
-                        <div class="portal-nav-nested-item" id="nested-menu-verification">
-                            <button type="button" class="portal-nav-nested-toggle">
-                                <span>4. Verification &amp; Generation</span>
-                                <span class="nested-caret">›</span>
-                            </button>
-                            <div class="portal-nav-nested-menu">
-                                <button class="portal-nav-sub-btn" data-view="view-verification" id="sub-verification">Verification</button>
-                                <button class="portal-nav-sub-btn" data-view="view-sgtin" id="sub-sgtin">SGTIN CSV Generation</button>
-                            </div>
+            </div>
+            <div class="portal-nav-dropdown">
+                <button type="button" class="portal-nav-btn portal-nav-toggle" aria-haspopup="true" aria-expanded="false" title="REPORTS">
+                    <span class="nav-btn-main">
+                        <span class="nav-lucide-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg></span>
+                        <span class="nav-item-label">REPORTS</span>
+                    </span>
+                    <span class="arrow-down" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"></polyline></svg></span>
+                </button>
+                <div class="portal-nav-dropdown-content" role="menu" aria-label="Reports menu">
+                    <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-audit-logs" id="sub-audit-logs">1. Audit Report</button>
+                    <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-report-summary" id="sub-batch-summary">2. Batch Summary</button>
+                    <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-report-detail" id="sub-batch-report">3. Batch Report</button>
+                    <!-- 4. Verification & Generation Submenu -->
+                    <div class="portal-nav-nested-item" id="nested-menu-verification">
+                        <button type="button" class="portal-nav-nested-toggle" aria-haspopup="true" aria-expanded="false">
+                            <span>4. Verification &amp; Generation</span>
+                            <span class="nested-caret" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 4 10 8 6 12"></polyline></svg></span>
+                        </button>
+                        <div class="portal-nav-nested-menu" role="menu" aria-label="Verification and Generation">
+                            <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-verification" id="sub-verification">Verification</button>
+                            <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-sgtin" id="sub-sgtin">SGTIN CSV Generation</button>
                         </div>
                     </div>
                 </div>
-                <div class="portal-nav-dropdown admin-only-tab" id="nav-dropdown-admin" style="display: none;">
-                    <button class="portal-nav-btn portal-nav-toggle">ADMIN <span class="arrow-down">▼</span></button>
-                    <div class="portal-nav-dropdown-content">
-                        <button class="portal-nav-sub-btn" data-view="view-users" id="nav-btn-users">1. User Management</button>
-                        <button class="portal-nav-sub-btn" data-view="view-roles" id="nav-btn-roles">2. Roles and Privileges</button>
-                    </div>
+            </div>
+            <div class="portal-nav-dropdown admin-only-tab" id="nav-dropdown-admin" style="display: none;">
+                <button type="button" class="portal-nav-btn portal-nav-toggle" aria-haspopup="true" aria-expanded="false" title="ADMIN">
+                    <span class="nav-btn-main">
+                        <span class="nav-lucide-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"></path><path d="m9 12 2 2 4-4"></path></svg></span>
+                        <span class="nav-item-label">ADMIN</span>
+                    </span>
+                    <span class="arrow-down" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"></polyline></svg></span>
+                </button>
+                <div class="portal-nav-dropdown-content" role="menu" aria-label="Admin menu">
+                    <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-users" id="nav-btn-users">1. User Management</button>
+                    <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-roles" id="nav-btn-roles">2. Roles and Privileges</button>
                 </div>
-            </nav>
+            </div>
+        </nav>
+    </aside>
 
+    <main id="top" class="app-shell-main">
+        <section class="serialization-section" id="serialization">
             <div class="portal-view-container">
 
                 <!-- 1. DASHBOARD HOME VIEW -->
@@ -137,10 +179,6 @@
                         <div class="dash-card">
                             <h4>Total Registered Products</h4>
                             <p class="dash-metric" id="dash-prod-count">0</p>
-                        </div>
-                        <div class="dash-card">
-                            <h4>Active GTIN Maps</h4>
-                            <p class="dash-metric" id="dash-gtin-count">0</p>
                         </div>
                         <div class="dash-card">
                             <h4>Total Batches Generated</h4>
@@ -173,7 +211,7 @@
                             <table class="table live-batches-table" id="live-batches-table">
                                 <thead>
                                     <tr>
-                                        <th style="width: 25%;">Batch Name &amp; Lot</th>
+                                        <th style="width: 25%;">Lot No</th>
                                         <th style="width: 25%;">Product Formulation</th>
                                         <th style="width: 22%;">Execution Timestamp</th>
                                         <th style="width: 14%;">Quantity</th>
@@ -988,15 +1026,12 @@
                                 <table class="table" id="batches-table">
                                     <thead>
                                         <tr>
-                                            <th>Batch ID</th>
-                                            <th>Product ID</th>
-                                            <th>Requested Qty</th>
-                                            <th>Generated Qty</th>
-                                            <th>Sequence Range</th>
                                             <th>Lot Number</th>
-                                            <th>Expiry</th>
+                                            <th>Product ID</th>
+                                            <th>Product Name</th>
+                                            <th>Manufacturing Date</th>
+                                            <th>Expiry Date</th>
                                             <th>Status</th>
-                                            <th>Aggregated</th>
                                             <th>Options</th>
                                         </tr>
                                     </thead>
@@ -2088,24 +2123,15 @@
     <footer class="site-footer">
         <div>
             <a class="brand footer-brand" href="#top">
-                <span class="brand-mark"><img src="/static/img/logo.png" alt="BT Pharmaceuticals Logo"></span>
+                <span class="brand-mark"><img src="/static/img/logo.png" alt="BT Portal Logo"></span>
                 <div class="brand-text-wrap">
-                    <span class="brand-title" style="color: #ffffff;">BT PHARMACEUTICALS</span>
+                    <span class="brand-title" style="color: #ffffff;">BT PORTAL</span>
                     <span class="brand-subtitle" style="color: #8da2bb;">Serialization &amp; Track-and-Trace Quality System</span>
                 </div>
             </a>
-            <p style="margin-top: 12px; max-width: 480px; font-size: 0.85rem; color: #9bb0c7; line-height: 1.55;">
-                Dedicated to patient safety and global healthcare integrity through advanced pharmaceutical serialization, end-to-end track-and-trace systems, and trusted medicine authentication.
-            </p>
         </div>
         <div class="footer-links">
-            <a href="#serialization">Serialization Console</a>
-            <a href="/solutions">Solutions</a>
             <a href="/faq">FAQ's</a>
-            <a href="/faq#compliance">Regulatory</a>
-            <a href="/faq#architecture">Architecture</a>
-            <a href="/faq#operations">Operations</a>
-            <a href="/faq#process">Validation</a>
         </div>
     </footer>
 
@@ -2397,9 +2423,9 @@
         <div class="auth-card">
             <div class="auth-card-topbar">
                 <div class="auth-brand-flex">
-                    <span class="auth-brand-mark"><img src="/static/img/logo.png" alt="BT Pharmaceuticals Logo"></span>
+                    <span class="auth-brand-mark"><img src="/static/img/logo.png" alt="BT Portal Logo"></span>
                     <div class="auth-brand-text">
-                        <span class="auth-corp-name">BT PHARMACEUTICALS</span>
+                        <span class="auth-corp-name">BT PORTAL</span>
                         <span class="auth-system-name">Mandatory Password Update</span>
                     </div>
                 </div>
@@ -2447,9 +2473,9 @@
                 </button>
                 <div class="auth-media-bottom">
                     <div class="auth-media-brand">
-                        <span class="auth-brand-symbol"><img src="/static/img/logo.png" alt="BT Pharmaceuticals Logo"></span>
+                        <span class="auth-brand-symbol"><img src="/static/img/logo.png" alt="BT Portal Logo"></span>
                         <div class="auth-brand-names">
-                            <span class="auth-brand-main">BT PHARMACEUTICALS</span>
+                            <span class="auth-brand-main">BT PORTAL</span>
                             <span class="auth-brand-tagline">Quality Serialization Systems</span>
                         </div>
                     </div>
@@ -2458,7 +2484,7 @@
 
             <!-- Right Form Side -->
             <div class="auth-form-side">
-                <h2 class="auth-heading">Sign In to access BT Pharmaceuticals</h2>
+                <h2 class="auth-heading">Sign In to access BT Portal</h2>
 
                 <div class="auth-error-banner hidden" id="auth-error-banner">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
@@ -2719,6 +2745,6 @@
         }
     };
     </script>
-    <script src="/static/app.js?v=20261203_01"></script>
+    <script src="/static/app.js?v=20261229_05"></script>
 </body>
 </html>
