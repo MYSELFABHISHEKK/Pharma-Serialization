@@ -3711,14 +3711,14 @@ select:focus {
     gap: 10px;
     background: var(--surface-soft);
     border: 1px solid var(--line);
-    padding: 4px 6px 4px 10px;
-    border-radius: 24px;
+    padding: 4px 8px 4px 10px;
+    border-radius: 26px;
     font-size: 0.8rem;
 }
 
 .user-avatar-circle {
-    width: 28px;
-    height: 28px;
+    width: 30px;
+    height: 30px;
     border-radius: 50%;
     background: #0f2d59;
     color: #ffffff;
@@ -3733,14 +3733,17 @@ select:focus {
 .user-session-info {
     display: flex;
     flex-direction: column;
-    line-height: 1.15;
+    gap: 1px;
+    line-height: 1.18;
     text-align: left;
+    min-width: 0;
 }
 
 .user-session-name {
-    font-weight: 600;
+    font-weight: 700;
     color: var(--ink);
     font-size: 0.82rem;
+    white-space: nowrap;
 }
 
 .user-session-sub {
@@ -3754,16 +3757,65 @@ select:focus {
 .user-session-role {
     font-weight: 600;
     color: #0f766e;
+    white-space: nowrap;
 }
 
 .user-session-plant {
     background: #f1f5f9;
     color: #334155;
     padding: 1px 6px;
-    border-radius: 3px;
+    border-radius: 4px;
     font-size: 0.65rem;
     font-weight: 600;
     border: 1px solid #e2e8f0;
+    white-space: nowrap;
+}
+
+.user-session-clock {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 1px;
+    padding: 0 11px;
+    margin-left: 2px;
+    border-left: 1px solid #e2e8f0;
+    border-right: 1px solid #e2e8f0;
+    line-height: 1.18;
+    flex-shrink: 0;
+}
+
+.session-clock-time-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.session-clock-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+    flex-shrink: 0;
+}
+
+.session-clock-time {
+    font-family: "JetBrains Mono", Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.80rem;
+    font-weight: 700;
+    color: #0f2d59;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+.session-clock-date {
+    font-size: 0.67rem;
+    font-weight: 600;
+    color: #64748b;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
 }
 
 .btn-user-signout {
@@ -3778,6 +3830,8 @@ select:focus {
     font-size: 0.74rem;
     font-weight: 600;
     cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
     transition: all 0.15s ease;
 }
 
@@ -5294,10 +5348,10 @@ label {
     .site-header .user-session-badge {
         width: 100% !important;
         max-width: 100% !important;
-        gap: 8px !important;
-        padding: 5px 8px !important;
-        border-radius: 999px !important;
-        flex-wrap: nowrap !important;
+        gap: 6px 8px !important;
+        padding: 6px 10px !important;
+        border-radius: 14px !important;
+        flex-wrap: wrap !important;
         justify-content: space-between !important;
     }
 
@@ -5306,12 +5360,14 @@ label {
         height: 28px !important;
         font-size: 0.68rem !important;
         flex-shrink: 0 !important;
+        order: 1;
     }
 
     .user-session-info {
-        flex: 1 1 auto !important;
+        flex: 1 1 140px !important;
         min-width: 0 !important;
         max-width: none !important;
+        order: 2;
     }
 
     .user-session-name {
@@ -5340,7 +5396,29 @@ label {
         font-size: 0.60rem !important;
     }
 
+    .user-session-clock {
+        order: 4;
+        width: 100% !important;
+        flex-direction: row-reverse !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        margin-left: 0 !important;
+        padding: 5px 2px 0 !important;
+        border-left: none !important;
+        border-right: none !important;
+        border-top: 1px solid #e2e8f0 !important;
+    }
+
+    .session-clock-time {
+        font-size: 0.75rem !important;
+    }
+
+    .session-clock-date {
+        font-size: 0.66rem !important;
+    }
+
     .btn-user-signout {
+        order: 3;
         padding: 5px 10px !important;
         font-size: 0.72rem !important;
         min-height: 30px !important;

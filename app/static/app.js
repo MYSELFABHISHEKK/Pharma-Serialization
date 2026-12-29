@@ -273,6 +273,44 @@ function setAuthError(msg) {
     }
 }
 
+let sessionClockTimer = null;
+
+function formatLiveSessionDateTime(now = new Date()) {
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const day = String(now.getDate()).padStart(2, "0");
+    const mon = months[now.getMonth()];
+    const year = now.getFullYear();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    const ss = String(now.getSeconds()).padStart(2, "0");
+    return {
+        dateStr: `${day} ${mon} ${year}`,
+        timeStr: `${hh}:${mm}:${ss}`
+    };
+}
+
+function updateLiveSessionClockElements() {
+    const timeEl = document.getElementById("session-live-time");
+    const dateEl = document.getElementById("session-live-date");
+    if (!timeEl && !dateEl) return;
+    const { dateStr, timeStr } = formatLiveSessionDateTime(new Date());
+    if (timeEl) timeEl.textContent = timeStr;
+    if (dateEl) dateEl.textContent = dateStr;
+}
+
+function startSessionClock() {
+    stopSessionClock();
+    updateLiveSessionClockElements();
+    sessionClockTimer = setInterval(updateLiveSessionClockElements, 1000);
+}
+
+function stopSessionClock() {
+    if (sessionClockTimer !== null) {
+        clearInterval(sessionClockTimer);
+        sessionClockTimer = null;
+    }
+}
+
 function updateAuthUI() {
     const user = getAuthUser();
     const wrapper = document.getElementById("auth-header-wrapper");
@@ -287,6 +325,7 @@ function updateAuthUI() {
             .slice(0, 2)
             .map(w => w[0].toUpperCase())
             .join("");
+        const { dateStr, timeStr } = formatLiveSessionDateTime(new Date());
 
         if (wrapper) {
             wrapper.innerHTML = `
@@ -299,6 +338,13 @@ function updateAuthUI() {
                             <span class="user-session-plant">${escapeHtml(user.plant || 'TESTPLANT')}</span>
                         </div>
                     </div>
+                    <div class="user-session-clock" aria-live="off" title="Live workstation date and 24-hour system time">
+                        <div class="session-clock-time-row">
+                            <span class="session-clock-dot" aria-hidden="true"></span>
+                            <span class="session-clock-time" id="session-live-time">${escapeHtml(timeStr)}</span>
+                        </div>
+                        <span class="session-clock-date" id="session-live-date">${escapeHtml(dateStr)}</span>
+                    </div>
                     <button type="button" class="btn-user-signout" id="btn-header-logout" title="Sign out of serialization portal">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
                         <span>Sign Out</span>
@@ -307,6 +353,7 @@ function updateAuthUI() {
             `;
             const logoutBtn = document.getElementById("btn-header-logout");
             if (logoutBtn) logoutBtn.addEventListener("click", handleLogout);
+            startSessionClock();
         }
 
         const canUserMgmt = hasPermission("user_management", "view");
@@ -327,6 +374,7 @@ function updateAuthUI() {
             showMandatoryPwdChangeModal();
         }
     } else {
+        stopSessionClock();
         if (wrapper) {
             wrapper.innerHTML = `
                 <button type="button" class="btn-nav-signin" id="btn-header-login">
