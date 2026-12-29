@@ -681,15 +681,17 @@ async function loadUsersTable() {
                     <td>${pwdChangeBadge}</td>
                     <td><span class="cell-muted">${escapeHtml(lastLoginFmt)}</span></td>
                     <td>
-                        <button type="button" class="btn-action-small ${u.is_active ? 'btn-deact' : 'btn-act'}" onclick="toggleUserStatus(${u.id}, ${u.is_active})">
-                            ${u.is_active ? 'Deactivate' : 'Activate'}
-                        </button>
-                        <button type="button" class="btn-action-small" onclick="openAdminResetPwdModal(${u.id}, '${escapeHtml(u.username)}')">
-                            Reset Pwd
-                        </button>
-                        <button type="button" class="btn-action-small" onclick="openUserOverridesModal(${u.id}, '${escapeHtml(u.username)}', '${escapeHtml(u.role)}')">
-                            Overrides
-                        </button>
+                        <div class="user-actions-group">
+                            <button type="button" class="btn-action-small ${u.is_active ? 'btn-deact' : 'btn-act'}" onclick="toggleUserStatus(${u.id}, ${u.is_active})">
+                                ${u.is_active ? 'Deactivate' : 'Activate'}
+                            </button>
+                            <button type="button" class="btn-action-small" onclick="openAdminResetPwdModal(${u.id}, '${escapeHtml(u.username)}')">
+                                Reset Pwd
+                            </button>
+                            <button type="button" class="btn-action-small" onclick="openUserOverridesModal(${u.id}, '${escapeHtml(u.username)}', '${escapeHtml(u.role)}')">
+                                Overrides
+                            </button>
+                        </div>
                     </td>
                 </tr>
             `;

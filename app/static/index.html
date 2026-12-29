@@ -9,7 +9,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <title>BT SN Portal | Serialization & Track Trace</title>
     <!-- Offline Plant Intranet Ready Font Stack (No External Google Fonts Dependency) -->
-    <link rel="stylesheet" href="/static/style.css?v=20261229_03">
+    <link rel="stylesheet" href="/static/style.css?v=20261229_08">
 </head>
 <body>
     <header class="site-header">
@@ -1013,17 +1013,13 @@
 
                 <!-- 8. BATCH LIST VIEW -->
                 <div class="portal-view hidden" id="view-batch-list">
-                    <div class="card">
-                        <div class="card-header flex-header">
-                            <div>
-                                <h3>Manage Batches</h3>
-                                <p>Track batch history, code ranges, and generation statuses.</p>
-                            </div>
-                            <button class="btn primary-btn btn-sm" id="btn-goto-add-batch" onclick="window.goToAddBatch()">Add Batch</button>
+                    <div class="card manage-batch-card">
+                        <div class="card-header manage-batch-header">
+                            <h3>Manage Batch</h3>
                         </div>
                         <div class="card-body">
-                            <div class="table-container">
-                                <table class="table" id="batches-table">
+                            <div class="table-container manage-batch-table-scroll">
+                                <table class="table manage-batch-table" id="batches-table">
                                     <thead>
                                         <tr>
                                             <th>Lot Number</th>
@@ -1559,20 +1555,13 @@
 
                 <!-- 14. MANAGE PACKAGING LINES & L2 INTEGRATION CONSOLE -->
                 <div class="portal-view hidden" id="view-line-list">
-                    <div class="card">
-                        <div class="card-header flex-header">
-                            <div>
-                                <h3>Packaging Line Management &amp; L2 Communication Console</h3>
-                                <p>Shop-floor packaging line integration, serial dispatch, response ingestion, and 12-category reconciliation.</p>
-                            </div>
-                            <div>
-                                <button class="btn primary-btn btn-sm" onclick="window.switchView('view-line-add')">+ Add Line</button>
-                                <button class="btn secondary-btn btn-sm" onclick="window.switchView('view-line-io')" style="margin-left: 6px;">Configure I/O</button>
-                            </div>
+                    <div class="card manage-line-card">
+                        <div class="card-header manage-line-header">
+                            <h3>Manage Line</h3>
                         </div>
 
                         <!-- Sub-tab Navigation Pill Bar -->
-                        <div style="padding: 12px 18px 0 18px; border-bottom: 1px solid var(--line); background: #f8fafc;">
+                        <div class="manage-line-tabs-bar">
                             <div class="roles-pill-bar" style="border: none; background: transparent; padding: 0;">
                                 <button type="button" class="role-pill-btn active" id="tab-btn-line-overview" onclick="window.switchLineTab('overview')">
                                     <span>🖥 Line Overview &amp; Monitoring</span>
@@ -2032,38 +2021,42 @@
 
                 <!-- 13. USER DIRECTORY VIEW (ADMIN ONLY) -->
                 <div class="portal-view hidden" id="view-users">
-                    <div class="view-header-flex">
-                        <div>
-                            <h3>Authorized User Directory &amp; Electronic Identity Management</h3>
-                            <p class="section-desc">Only accounts provisioned by System Administrators or Quality Assurance Leads can access serialization functions.</p>
+                    <div class="card users-mgmt-card">
+                        <div class="card-header view-header-flex">
+                            <div class="view-header-copy">
+                                <h3>Authorized User Directory &amp; Electronic Identity Management</h3>
+                                <p class="section-desc">Only accounts provisioned by System Administrators or Quality Assurance Leads can access serialization functions.</p>
+                            </div>
+                            <button class="btn primary-btn" id="btn-open-create-user-modal">
+                                <span>+ Provision Authorized User</span>
+                            </button>
                         </div>
-                        <button class="btn primary-btn" id="btn-open-create-user-modal">
-                            <span>+ Provision Authorized User</span>
-                        </button>
-                    </div>
 
-                    <div class="table-container mt-4">
-                        <table class="table users-mgmt-table" id="users-table">
-                            <thead>
-                                <tr>
-                                    <th>ID</th>
-                                    <th>User ID</th>
-                                    <th>Full Name</th>
-                                    <th>Packaging Role</th>
-                                    <th>Manufacturing Plant</th>
-                                    <th>Corporate Email</th>
-                                    <th>Status</th>
-                                    <th>Pwd Update</th>
-                                    <th>Last Login</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody id="users-table-body">
-                                <tr>
-                                    <td colspan="10" class="text-center text-muted">Loading authorized users...</td>
-                                </tr>
-                            </tbody>
-                        </table>
+                        <div class="card-body">
+                            <div class="table-container users-table-scroll">
+                                <table class="table users-mgmt-table" id="users-table">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>User ID</th>
+                                            <th>Full Name</th>
+                                            <th>Packaging Role</th>
+                                            <th>Manufacturing Plant</th>
+                                            <th>Corporate Email</th>
+                                            <th>Status</th>
+                                            <th>Pwd Update</th>
+                                            <th>Last Login</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="users-table-body">
+                                        <tr>
+                                            <td colspan="10" class="text-center text-muted">Loading authorized users...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -2745,6 +2738,6 @@
         }
     };
     </script>
-    <script src="/static/app.js?v=20261229_05"></script>
+    <script src="/static/app.js?v=20261229_06"></script>
 </body>
 </html>

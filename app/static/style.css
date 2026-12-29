@@ -35,6 +35,9 @@ html {
 
 body {
     min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
     background-color: #ebf1f7;
     background-image: 
         radial-gradient(1200px 700px at 50% 0px, rgba(2, 132, 199, 0.08), transparent 75%),
@@ -699,17 +702,31 @@ a {
     font-size: 0.92rem;
 }
 
+.app-shell-main,
+main {
+    flex: 1 0 auto;
+    min-width: 0;
+}
+
+.app-shell-main {
+    display: flex;
+    flex-direction: column;
+}
+
 .portal-sidebar ~ .app-shell-main,
 .portal-sidebar ~ .site-footer {
     margin-left: 250px;
+    min-width: 0;
     transition: margin-left 0.22s ease;
 }
 
 .serialization-section {
     max-width: 1380px;
     width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
     margin: 0 auto;
-    padding: 24px 28px 48px;
+    padding: 22px 24px 28px;
     background: transparent;
 }
 
@@ -1682,6 +1699,8 @@ select:focus {
     align-items: center;
     justify-content: space-between;
     gap: 24px;
+    margin-top: auto;
+    flex-shrink: 0;
     padding: 14px max(28px, calc((100% - 1380px) / 2));
     background: #0f172a;
     color: #94a3b8;
@@ -2330,6 +2349,9 @@ select:focus {
     border: 1px solid var(--line);
     border-radius: 8px;
     padding: 24px;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
     box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04);
 }
 
@@ -2338,6 +2360,9 @@ select:focus {
     background: rgba(255, 255, 255, 0.38);
     backdrop-filter: blur(2px);
     -webkit-backdrop-filter: blur(2px);
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
 }
 
 .portal-view .dash-card,
@@ -2868,8 +2893,444 @@ select:focus {
     margin-top: 1.5rem;
 }
 
+.mt-3 {
+    margin-top: 1rem;
+}
+
 .mt-2 {
     margin-top: 0.5rem;
+}
+
+/* ==========================================================================
+   ADMIN: USER MANAGEMENT & ROLES HEADER / SCROLL / FORM GRID ORIENTATION
+   ========================================================================== */
+.view-header-flex {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    width: 100%;
+    min-width: 0;
+}
+
+.view-header-flex > div:first-child {
+    flex: 1 1 360px;
+    min-width: 0;
+}
+
+.view-header-flex h3 {
+    margin: 0;
+    font-size: 1.06rem;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.3;
+}
+
+.section-desc {
+    margin: 4px 0 0;
+    font-size: 0.86rem;
+    color: #64748b;
+    line-height: 1.45;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+#create-user-modal .modal-content {
+    max-width: 660px;
+}
+
+.users-mgmt-card > .card-header.view-header-flex {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 16px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.users-mgmt-card > .card-header.view-header-flex .btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.users-mgmt-card > .card-body {
+    min-width: 0;
+    gap: 0;
+}
+
+#view-roles > .view-header-flex {
+    background: rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 18px 22px;
+    box-sizing: border-box;
+}
+
+#view-roles > .view-header-flex > div:last-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.users-table-scroll {
+    width: 100%;
+    max-width: 100%;
+    max-height: min(62vh, 560px);
+    overflow-x: auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    border: 1px solid #dbe5f0;
+    border-radius: 8px;
+    background: #ffffff;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 #f8fafc;
+}
+
+.users-table-scroll::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.users-table-scroll::-webkit-scrollbar-track {
+    background: #f8fafc;
+    border-radius: 8px;
+}
+
+.users-table-scroll::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 8px;
+}
+
+.users-table-scroll::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+.users-mgmt-table {
+    width: 100%;
+    min-width: 880px;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.79rem;
+}
+
+.portal-view .users-mgmt-table thead th,
+.users-mgmt-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: #f8fafc !important;
+    background-color: #f8fafc !important;
+    opacity: 1;
+    box-shadow: inset 0 -1px 0 #cbd5e1;
+    white-space: nowrap;
+    padding: 10px 10px;
+    font-size: 0.69rem;
+    border-bottom: 1px solid #cbd5e1;
+}
+
+.users-mgmt-table td {
+    padding: 10px 10px;
+    vertical-align: middle;
+}
+
+.users-mgmt-table td:nth-child(5) {
+    font-family: inherit;
+    font-size: 0.78rem;
+}
+
+.users-mgmt-table td:nth-child(2) {
+    font-family: "JetBrains Mono", Consolas, monospace;
+    font-size: 0.76rem;
+    white-space: normal;
+    word-break: break-word;
+    max-width: 130px;
+}
+
+.users-mgmt-table td:nth-child(3) {
+    min-width: 110px;
+    white-space: normal;
+}
+
+.users-mgmt-table td:nth-child(4) {
+    min-width: 145px;
+    white-space: normal;
+}
+
+.users-mgmt-table td:nth-child(6) {
+    min-width: 140px;
+    white-space: normal;
+    word-break: break-word;
+}
+
+.users-mgmt-table td:nth-child(9) {
+    min-width: 115px;
+    white-space: normal;
+}
+
+.users-mgmt-table th:last-child,
+.users-mgmt-table td:last-child {
+    white-space: nowrap;
+}
+
+.user-actions-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: nowrap;
+}
+
+.user-actions-group .btn-action-small {
+    margin-right: 0;
+    padding: 3px 7px;
+    font-size: 0.72rem;
+    white-space: nowrap;
+}
+
+/* ==========================================================================
+   MANAGE BATCH SECTION: CLEAN HEADER, TABLE ALIGNMENT & STICKY SCROLL
+   ========================================================================== */
+.manage-batch-card {
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid #dbe5f0;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.9);
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.manage-batch-header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 16px 22px;
+    margin-bottom: 0;
+    border-bottom: 1px solid #e2e8f0;
+    background: #ffffff;
+}
+
+.manage-batch-header h3 {
+    margin: 0;
+    font-size: 1.08rem;
+    font-weight: 800;
+    color: #0f172a;
+    letter-spacing: -0.015em;
+    line-height: 1.3;
+}
+
+.manage-batch-card > .card-body {
+    padding: 18px 22px 22px;
+    min-width: 0;
+    gap: 0;
+}
+
+.manage-batch-table-scroll {
+    width: 100%;
+    max-width: 100%;
+    max-height: min(64vh, 580px);
+    overflow-x: auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    border: 1px solid #dbe5f0;
+    border-radius: 8px;
+    background: #ffffff;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 #f8fafc;
+}
+
+.manage-batch-table-scroll::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.manage-batch-table-scroll::-webkit-scrollbar-track {
+    background: #f8fafc;
+    border-radius: 8px;
+}
+
+.manage-batch-table-scroll::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 8px;
+}
+
+.manage-batch-table-scroll::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+.manage-batch-table {
+    width: 100%;
+    min-width: 780px;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.82rem;
+}
+
+.portal-view .manage-batch-table thead th,
+.manage-batch-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: #f8fafc !important;
+    background-color: #f8fafc !important;
+    opacity: 1;
+    box-shadow: inset 0 -1px 0 #cbd5e1;
+    color: #475569;
+    font-size: 0.71rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    padding: 12px 14px;
+    border-bottom: 1px solid #cbd5e1;
+    white-space: nowrap;
+}
+
+.manage-batch-table td {
+    padding: 12px 14px;
+    vertical-align: middle;
+}
+
+.manage-batch-table td:nth-child(1) {
+    font-family: "JetBrains Mono", Consolas, monospace;
+    font-size: 0.8rem;
+    color: #0f172a;
+    white-space: nowrap;
+}
+
+.manage-batch-table td:nth-child(2) {
+    font-family: "JetBrains Mono", Consolas, monospace;
+    font-size: 0.79rem;
+    color: #475569;
+    white-space: nowrap;
+}
+
+.manage-batch-table td:nth-child(3) {
+    font-weight: 600;
+    color: #0f172a;
+    min-width: 150px;
+    white-space: normal;
+}
+
+.manage-batch-table td:nth-child(4),
+.manage-batch-table td:nth-child(5) {
+    font-family: inherit;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.82rem;
+    color: #334155;
+    white-space: nowrap;
+}
+
+.manage-batch-table td:nth-child(6),
+.manage-batch-table th:last-child,
+.manage-batch-table td:last-child {
+    white-space: nowrap;
+}
+
+/* ==========================================================================
+   MANAGE LINE SECTION: CLEAN HEADER, SUB-TABS & OPAQUE STICKY TABLES
+   ========================================================================== */
+.manage-line-card {
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid #dbe5f0;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.9);
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.manage-line-header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 16px 22px;
+    margin-bottom: 0;
+    border-bottom: 1px solid #e2e8f0;
+    background: #ffffff;
+}
+
+.manage-line-header h3 {
+    margin: 0;
+    font-size: 1.08rem;
+    font-weight: 800;
+    color: #0f172a;
+    letter-spacing: -0.015em;
+    line-height: 1.3;
+}
+
+.manage-line-tabs-bar {
+    padding: 10px 22px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+}
+
+.manage-line-card > .card-body {
+    padding: 20px 22px 22px;
+    min-width: 0;
+    gap: 0;
+}
+
+.portal-view .manage-line-card .table-container {
+    width: 100%;
+    max-width: 100%;
+    max-height: min(60vh, 540px);
+    overflow-x: auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    border: 1px solid #dbe5f0;
+    border-radius: 8px;
+    background: #ffffff;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 #f8fafc;
+}
+
+.manage-line-card .table-container::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.manage-line-card .table-container::-webkit-scrollbar-track {
+    background: #f8fafc;
+    border-radius: 8px;
+}
+
+.manage-line-card .table-container::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 8px;
+}
+
+.manage-line-card .table-container::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+.manage-line-card .table-container > .flex-header {
+    padding: 12px 16px;
+    margin-bottom: 0;
+    border-bottom: 1px solid #e2e8f0;
+    background: #ffffff;
+}
+
+.portal-view .manage-line-card .table thead th,
+.manage-line-card .table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: #f8fafc !important;
+    background-color: #f8fafc !important;
+    opacity: 1;
+    box-shadow: inset 0 -1px 0 #cbd5e1;
+    white-space: nowrap;
 }
 
 /* Centered form action buttons and links for Add Batch */
@@ -2945,6 +3406,8 @@ select:focus {
 /* Every routable section starts visible unless .hidden is added */
 .portal-view {
     display: block;
+    min-width: 0;
+    max-width: 100%;
 }
 
 /* JS adds .hidden to all views except the active one */
@@ -4941,9 +5404,7 @@ label {
         border: 1px solid #dce5f0 !important;
     }
 
-    #view-dashboard,
-    #view-users,
-    #view-roles {
+    #view-dashboard {
         background-color: #f4f9fe;
         background-image: url('/static/img/console-pharma-bg.svg?v=20261204_02');
         background-repeat: no-repeat;
@@ -4952,6 +5413,60 @@ label {
         border-radius: 14px;
         padding: 10px;
         border: 1px solid #dce5f0;
+    }
+
+    #view-users .users-mgmt-card {
+        padding: 14px 12px !important;
+    }
+
+    .view-header-flex,
+    .users-mgmt-card > .card-header.view-header-flex,
+    #view-roles > .view-header-flex {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 12px !important;
+    }
+
+    .view-header-flex > div:first-child {
+        flex: none !important;
+    }
+
+    #view-roles > .view-header-flex {
+        padding: 14px 12px !important;
+    }
+
+    #btn-open-create-user-modal,
+    #view-roles > .view-header-flex > div:last-child .btn {
+        width: 100% !important;
+        justify-content: center !important;
+        min-height: 42px !important;
+    }
+
+    .users-table-scroll {
+        max-height: 60dvh !important;
+        border-radius: 10px !important;
+    }
+
+    .manage-batch-card {
+        border-radius: 12px !important;
+    }
+
+    .manage-batch-header {
+        padding: 14px 16px !important;
+    }
+
+    .manage-batch-card > .card-body {
+        padding: 12px !important;
+    }
+
+    .manage-batch-table-scroll {
+        max-height: 60dvh !important;
+        border-radius: 10px !important;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr !important;
+        gap: 12px !important;
     }
 
     .portal-view > .card > .card-body {
@@ -5034,6 +5549,27 @@ label {
 
     .stat-card {
         padding: 11px 12px !important;
+        border-radius: 10px !important;
+    }
+
+    .manage-line-card {
+        border-radius: 12px !important;
+    }
+
+    .manage-line-header {
+        padding: 14px 16px !important;
+    }
+
+    .manage-line-tabs-bar {
+        padding: 8px 12px !important;
+    }
+
+    .manage-line-card > .card-body {
+        padding: 12px !important;
+    }
+
+    .portal-view .manage-line-card .table-container {
+        max-height: 60dvh !important;
         border-radius: 10px !important;
     }
 
