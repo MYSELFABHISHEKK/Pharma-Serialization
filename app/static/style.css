@@ -132,18 +132,18 @@ a {
 }
 
 .btn-sidebar-toggle {
-    display: none;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 38px;
-    height: 38px;
+    width: 36px;
+    height: 36px;
     border-radius: 8px;
-    background: rgba(255, 255, 255, 0.78);
-    border: 1px solid rgba(224, 139, 45, 0.45);
+    background: rgba(255, 255, 255, 0.82);
+    border: 1px solid rgba(224, 139, 45, 0.48);
     color: #002855;
     cursor: pointer;
     flex-shrink: 0;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
 }
 
 .btn-sidebar-toggle:hover,
@@ -151,6 +151,11 @@ a {
     background: #ffffff;
     border-color: #d97706;
     outline: none;
+    box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.25);
+}
+
+.btn-sidebar-toggle:active {
+    transform: scale(0.96);
 }
 
 .site-header .brand {
@@ -1937,7 +1942,7 @@ select:focus {
     overflow-x: hidden;
     display: flex;
     flex-direction: column;
-    transition: width 0.22s ease, transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: width 0.22s ease, padding 0.22s ease, transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .portal-sidebar::-webkit-scrollbar {
@@ -2272,38 +2277,81 @@ select:focus {
     outline: none;
 }
 
-.portal-nav-nested-menu .portal-nav-sub-btn.active {
+.portal-nav-nested-menu .portal-nav-sub-btn.active,
+.portal-nav-nested-toggle.active {
     background-color: #e0f2fe;
     color: #0369a1;
     font-weight: 600;
 }
 
-/* Tablet Compact Icon-Only Sidebar (769px - 1080px) */
-@media (min-width: 769px) and (max-width: 1080px) {
-    .portal-sidebar {
+/* Desktop Collapsible Sidebar (Expanded 250px <-> Collapsed 72px Icon Rail) */
+@media (min-width: 1081px) {
+    body.sidebar-collapsed .portal-sidebar {
         width: 72px;
         padding: 14px 8px;
         overflow: visible;
     }
 
-    .sidebar-section-label,
-    .nav-item-label,
-    .portal-nav-btn .arrow-down {
+    body.sidebar-collapsed .portal-sidebar ~ .app-shell-main,
+    body.sidebar-collapsed .portal-sidebar ~ .site-footer {
+        margin-left: 72px;
+    }
+
+    body.sidebar-collapsed .sidebar-section-label,
+    body.sidebar-collapsed .nav-item-label,
+    body.sidebar-collapsed .portal-nav-btn .arrow-down {
         display: none;
     }
 
-    .portal-nav-btn {
+    body.sidebar-collapsed .portal-nav-btn {
+        position: relative;
         justify-content: center;
         padding: 11px 0;
         min-height: 44px;
     }
 
-    .nav-btn-main {
+    body.sidebar-collapsed .nav-btn-main {
         justify-content: center;
         gap: 0;
     }
 
-    .portal-nav-dropdown-content {
+    /* Custom tooltips in collapsed mode (shown on hover/focus when flyout is not open) */
+    body.sidebar-collapsed .portal-nav-btn[data-tooltip]::after {
+        content: attr(data-tooltip);
+        position: absolute;
+        left: calc(100% + 10px);
+        top: 50%;
+        transform: translateY(-50%) translateX(-4px);
+        padding: 6px 10px;
+        background: #0f172a;
+        color: #ffffff;
+        font-size: 0.74rem;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        line-height: 1.2;
+        border-radius: 6px;
+        white-space: nowrap;
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.22);
+        pointer-events: none;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.14s ease, transform 0.14s ease;
+        z-index: 260;
+    }
+
+    body.sidebar-collapsed .portal-nav-btn[data-tooltip]:hover::after,
+    body.sidebar-collapsed .portal-nav-btn[data-tooltip]:focus-visible::after {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(-50%) translateX(0);
+    }
+
+    body.sidebar-collapsed .portal-nav-dropdown.is-open > .portal-nav-toggle[data-tooltip]::after {
+        opacity: 0 !important;
+        visibility: hidden !important;
+    }
+
+    body.sidebar-collapsed .portal-nav-dropdown-content {
         display: none;
         position: absolute;
         left: calc(100% + 10px);
@@ -2319,24 +2367,106 @@ select:focus {
         z-index: 250;
     }
 
-    .portal-nav-dropdown-content::after {
-        content: "";
-        position: absolute;
-        top: 0;
-        left: -12px;
-        width: 12px;
-        height: 100%;
-    }
-
-    .portal-nav-dropdown:hover > .portal-nav-dropdown-content,
-    .portal-nav-dropdown-content.show-dropdown {
+    body.sidebar-collapsed .portal-nav-dropdown-content.show-dropdown {
         display: flex !important;
         flex-direction: column;
         gap: 2px;
     }
+}
 
-    .portal-nav.keyboard-nav-active .portal-nav-dropdown:not(.is-open):hover > .portal-nav-dropdown-content {
-        display: none !important;
+/* Tablet Compact Collapsible Sidebar (769px - 1080px: Compact 72px <-> Expanded 250px) */
+@media (min-width: 769px) and (max-width: 1080px) {
+    body:not(.tablet-sidebar-expanded) .portal-sidebar {
+        width: 72px;
+        padding: 14px 8px;
+        overflow: visible;
+    }
+
+    body.tablet-sidebar-expanded .portal-sidebar {
+        width: 250px;
+        padding: 16px 12px 24px;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    body.tablet-sidebar-expanded .portal-sidebar ~ .app-shell-main,
+    body.tablet-sidebar-expanded .portal-sidebar ~ .site-footer {
+        margin-left: 250px;
+    }
+
+    body:not(.tablet-sidebar-expanded) .sidebar-section-label,
+    body:not(.tablet-sidebar-expanded) .nav-item-label,
+    body:not(.tablet-sidebar-expanded) .portal-nav-btn .arrow-down {
+        display: none;
+    }
+
+    body:not(.tablet-sidebar-expanded) .portal-nav-btn {
+        position: relative;
+        justify-content: center;
+        padding: 11px 0;
+        min-height: 44px;
+    }
+
+    body:not(.tablet-sidebar-expanded) .nav-btn-main {
+        justify-content: center;
+        gap: 0;
+    }
+
+    body:not(.tablet-sidebar-expanded) .portal-nav-btn[data-tooltip]::after {
+        content: attr(data-tooltip);
+        position: absolute;
+        left: calc(100% + 10px);
+        top: 50%;
+        transform: translateY(-50%) translateX(-4px);
+        padding: 6px 10px;
+        background: #0f172a;
+        color: #ffffff;
+        font-size: 0.74rem;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        line-height: 1.2;
+        border-radius: 6px;
+        white-space: nowrap;
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.22);
+        pointer-events: none;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.14s ease, transform 0.14s ease;
+        z-index: 260;
+    }
+
+    body:not(.tablet-sidebar-expanded) .portal-nav-btn[data-tooltip]:hover::after,
+    body:not(.tablet-sidebar-expanded) .portal-nav-btn[data-tooltip]:focus-visible::after {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(-50%) translateX(0);
+    }
+
+    body:not(.tablet-sidebar-expanded) .portal-nav-dropdown.is-open > .portal-nav-toggle[data-tooltip]::after {
+        opacity: 0 !important;
+        visibility: hidden !important;
+    }
+
+    body:not(.tablet-sidebar-expanded) .portal-nav-dropdown-content {
+        display: none;
+        position: absolute;
+        left: calc(100% + 10px);
+        top: 0;
+        width: auto;
+        min-width: 224px;
+        background: #ffffff;
+        border: 1px solid #dbe5f0;
+        border-radius: 10px;
+        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+        margin: 0;
+        padding: 6px;
+        z-index: 250;
+    }
+
+    body:not(.tablet-sidebar-expanded) .portal-nav-dropdown-content.show-dropdown {
+        display: flex !important;
+        flex-direction: column;
+        gap: 2px;
     }
 }
 

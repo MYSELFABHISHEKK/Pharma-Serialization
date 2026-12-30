@@ -229,13 +229,17 @@ function filterNavigationByPermissions() {
     const adminDropdown = document.getElementById("nav-dropdown-admin");
     const canUserMgmt = hasPermission("user_management", "view");
     const canRoles = hasPermission("roles", "view");
+    const canImportSn = hasPermission("code_pool", "import");
+    const canAddIo = hasPermission("lines", "view");
     if (adminDropdown) {
-        adminDropdown.style.display = (canUserMgmt || canRoles) ? "" : "none";
+        adminDropdown.style.display = (canUserMgmt || canRoles || canImportSn || canAddIo) ? "" : "none";
     }
     const adminTab = document.getElementById("nav-btn-users");
     if (adminTab) adminTab.style.display = canUserMgmt ? "" : "none";
     const rolesTab = document.getElementById("nav-btn-roles");
     if (rolesTab) rolesTab.style.display = canRoles ? "" : "none";
+    const subAddIo = document.getElementById("sub-add-io");
+    if (subAddIo) subAddIo.style.display = canAddIo ? "" : "none";
 }
 
 function showAuthOverlay() {
@@ -358,8 +362,10 @@ function updateAuthUI() {
 
         const canUserMgmt = hasPermission("user_management", "view");
         const canRoles = hasPermission("roles", "view");
+        const canImportSn = hasPermission("code_pool", "import");
+        const canAddIo = hasPermission("lines", "view");
         if (adminDropdown) {
-            adminDropdown.style.display = (canUserMgmt || canRoles) ? "" : "none";
+            adminDropdown.style.display = (canUserMgmt || canRoles || canImportSn || canAddIo) ? "" : "none";
         }
         if (adminTab) {
             adminTab.style.display = canUserMgmt ? "" : "none";
@@ -1355,32 +1361,121 @@ function setupDropdownToggles() {
         return !!(el && el.offsetParent !== null && getComputedStyle(el).display !== "none");
     }
 
-    function isTabletRail() {
+    function isMobileView() {
+        return window.innerWidth <= 768;
+    }
+
+    function isTabletView() {
         return window.innerWidth >= 769 && window.innerWidth <= 1080;
+    }
+
+    function isCompactRail() {
+        if (isMobileView()) return false;
+        if (isTabletView()) return !document.body.classList.contains("tablet-sidebar-expanded");
+        return document.body.classList.contains("sidebar-collapsed");
+    }
+
+    function syncTooltipAttributes() {
+        const compact = isCompactRail();
+        navEl.querySelectorAll(".portal-nav-btn").forEach(btn => {
+            const labelEl = btn.querySelector(".nav-item-label");
+            const labelText = (btn.dataset.originalTitle || btn.getAttribute("title") || (labelEl ? labelEl.textContent : "")).trim();
+            if (labelText && !btn.dataset.originalTitle) {
+                btn.dataset.originalTitle = labelText;
+            }
+            if (compact) {
+                if (labelText) btn.setAttribute("data-tooltip", labelText);
+                btn.removeAttribute("title");
+            } else {
+                btn.removeAttribute("data-tooltip");
+                if (btn.dataset.originalTitle) {
+                    btn.setAttribute("title", btn.dataset.originalTitle);
+                }
+            }
+        });
+    }
+
+    function syncToggleButtonState() {
+        if (!toggleSidebarBtn) return;
+        let expanded = false;
+        if (isMobileView()) {
+            expanded = !!(sidebarEl && sidebarEl.classList.contains("drawer-open"));
+            toggleSidebarBtn.setAttribute("aria-label", expanded ? "Close navigation menu" : "Open navigation menu");
+        } else if (isTabletView()) {
+            expanded = document.body.classList.contains("tablet-sidebar-expanded");
+            toggleSidebarBtn.setAttribute("aria-label", expanded ? "Collapse navigation sidebar" : "Expand navigation sidebar");
+        } else {
+            expanded = !document.body.classList.contains("sidebar-collapsed");
+            toggleSidebarBtn.setAttribute("aria-label", expanded ? "Collapse navigation sidebar" : "Expand navigation sidebar");
+        }
+        toggleSidebarBtn.setAttribute("aria-expanded", expanded ? "true" : "false");
+        toggleSidebarBtn.classList.toggle("is-expanded", expanded);
+        syncTooltipAttributes();
+    }
+
+    function expandActiveBranchInSidebar() {
+        if (isCompactRail()) return;
+        const activeSub = navEl.querySelector(".portal-nav-sub-btn.active");
+        if (!activeSub) return;
+        const parentDropdown = activeSub.closest(".portal-nav-dropdown");
+        if (parentDropdown) {
+            const toggleBtn = parentDropdown.querySelector(":scope > .portal-nav-toggle");
+            const content = parentDropdown.querySelector(":scope > .portal-nav-dropdown-content");
+            parentDropdown.classList.add("is-open");
+            if (content) content.classList.add("show-dropdown");
+            if (toggleBtn) toggleBtn.setAttribute("aria-expanded", "true");
+        }
+        const nestedItem = activeSub.closest(".portal-nav-nested-item");
+        if (nestedItem) {
+            nestedItem.classList.add("is-open");
+            const nestedToggle = nestedItem.querySelector(":scope > .portal-nav-nested-toggle");
+            if (nestedToggle) nestedToggle.setAttribute("aria-expanded", "true");
+        }
     }
 
     function openMobileSidebar() {
         if (!sidebarEl) return;
         sidebarEl.classList.add("drawer-open");
         if (backdropEl) backdropEl.classList.add("is-visible");
-        if (toggleSidebarBtn) toggleSidebarBtn.setAttribute("aria-expanded", "true");
+        expandActiveBranchInSidebar();
+        syncToggleButtonState();
     }
 
     function closeMobileSidebar() {
         if (!sidebarEl) return;
         sidebarEl.classList.remove("drawer-open");
         if (backdropEl) backdropEl.classList.remove("is-visible");
-        if (toggleSidebarBtn) toggleSidebarBtn.setAttribute("aria-expanded", "false");
+        syncToggleButtonState();
     }
 
     if (toggleSidebarBtn && !toggleSidebarBtn.dataset.sidebarBound) {
         toggleSidebarBtn.dataset.sidebarBound = "1";
         toggleSidebarBtn.addEventListener("click", (e) => {
             e.stopPropagation();
-            if (sidebarEl && sidebarEl.classList.contains("drawer-open")) {
-                closeMobileSidebar();
+            if (isMobileView()) {
+                if (sidebarEl && sidebarEl.classList.contains("drawer-open")) {
+                    closeMobileSidebar();
+                } else {
+                    openMobileSidebar();
+                }
+            } else if (isTabletView()) {
+                const willExpand = !document.body.classList.contains("tablet-sidebar-expanded");
+                document.body.classList.toggle("tablet-sidebar-expanded", willExpand);
+                if (willExpand) {
+                    expandActiveBranchInSidebar();
+                } else {
+                    closeAllDropdowns();
+                }
+                syncToggleButtonState();
             } else {
-                openMobileSidebar();
+                const willCollapse = !document.body.classList.contains("sidebar-collapsed");
+                document.body.classList.toggle("sidebar-collapsed", willCollapse);
+                if (willCollapse) {
+                    closeAllDropdowns();
+                } else {
+                    expandActiveBranchInSidebar();
+                }
+                syncToggleButtonState();
             }
         });
     }
@@ -1438,12 +1533,23 @@ function setupDropdownToggles() {
         });
     }
 
+    function closeDropdown(dropdownEl) {
+        if (!dropdownEl) return;
+        const toggleBtn = dropdownEl.querySelector(":scope > .portal-nav-toggle");
+        const content = dropdownEl.querySelector(":scope > .portal-nav-dropdown-content");
+        dropdownEl.classList.remove("is-open");
+        if (content) content.classList.remove("show-dropdown");
+        if (toggleBtn) toggleBtn.setAttribute("aria-expanded", "false");
+    }
+
     function openDropdown(dropdownEl, focusFirst = false) {
         if (!dropdownEl) return;
         const toggleBtn = dropdownEl.querySelector(":scope > .portal-nav-toggle");
         const content = dropdownEl.querySelector(":scope > .portal-nav-dropdown-content");
         if (!toggleBtn || !content) return;
-        closeAllDropdowns();
+        if (isCompactRail()) {
+            closeAllDropdowns();
+        }
         dropdownEl.classList.add("is-open");
         content.classList.add("show-dropdown");
         toggleBtn.setAttribute("aria-expanded", "true");
@@ -1455,15 +1561,17 @@ function setupDropdownToggles() {
 
     function openNestedItem(nestedItem, focusFirst = false) {
         if (!nestedItem) return;
-        const parentMenu = nestedItem.parentElement;
-        if (parentMenu) {
-            parentMenu.querySelectorAll(":scope > .portal-nav-nested-item").forEach(item => {
-                if (item !== nestedItem) {
-                    item.classList.remove("is-open");
-                    const t = item.querySelector(":scope > .portal-nav-nested-toggle");
-                    if (t) t.setAttribute("aria-expanded", "false");
-                }
-            });
+        if (isCompactRail()) {
+            const parentMenu = nestedItem.parentElement;
+            if (parentMenu) {
+                parentMenu.querySelectorAll(":scope > .portal-nav-nested-item").forEach(item => {
+                    if (item !== nestedItem) {
+                        item.classList.remove("is-open");
+                        const t = item.querySelector(":scope > .portal-nav-nested-toggle");
+                        if (t) t.setAttribute("aria-expanded", "false");
+                    }
+                });
+            }
         }
         nestedItem.classList.add("is-open");
         const toggle = nestedItem.querySelector(":scope > .portal-nav-nested-toggle");
@@ -1475,7 +1583,7 @@ function setupDropdownToggles() {
         }
     }
 
-    // Toggle buttons (parent dropdown labels) — expand/collapse accordion or tablet flyout
+    // Toggle buttons (parent dropdown labels) — expand/collapse independently on accordion; flyout on compact rail
     navEl.querySelectorAll(".portal-nav-toggle").forEach(toggleBtn => {
         if (toggleBtn.dataset.navDropdownBound) return;
         toggleBtn.dataset.navDropdownBound = "1";
@@ -1485,14 +1593,20 @@ function setupDropdownToggles() {
             const content = toggleBtn.nextElementSibling;
             if (!dropdownEl || !content) return;
             const isOpen = content.classList.contains("show-dropdown");
-            closeAllDropdowns();
-            if (!isOpen) {
-                openDropdown(dropdownEl, false);
+            if (isCompactRail()) {
+                closeAllDropdowns();
+                if (!isOpen) openDropdown(dropdownEl, false);
+            } else {
+                if (isOpen) {
+                    closeDropdown(dropdownEl);
+                } else {
+                    openDropdown(dropdownEl, false);
+                }
             }
         });
     });
 
-    // Nested toggles (e.g., Product, GTIN's, Line, Verification)
+    // Nested toggles (e.g., Product, GTIN's, Line, Verification) — expand/collapse independently
     navEl.querySelectorAll(".portal-nav-nested-toggle").forEach(toggle => {
         if (toggle.dataset.navNestedBound) return;
         toggle.dataset.navNestedBound = "1";
@@ -1501,13 +1615,20 @@ function setupDropdownToggles() {
             const parent = toggle.closest(".portal-nav-nested-item");
             if (!parent) return;
             const wasOpen = parent.classList.contains("is-open");
-            parent.parentElement.querySelectorAll(":scope > .portal-nav-nested-item").forEach(item => {
-                item.classList.remove("is-open");
-                const t = item.querySelector(":scope > .portal-nav-nested-toggle");
-                if (t) t.setAttribute("aria-expanded", "false");
-            });
-            if (!wasOpen) {
-                openNestedItem(parent, false);
+            if (isCompactRail()) {
+                parent.parentElement.querySelectorAll(":scope > .portal-nav-nested-item").forEach(item => {
+                    item.classList.remove("is-open");
+                    const t = item.querySelector(":scope > .portal-nav-nested-toggle");
+                    if (t) t.setAttribute("aria-expanded", "false");
+                });
+                if (!wasOpen) openNestedItem(parent, false);
+            } else {
+                if (wasOpen) {
+                    parent.classList.remove("is-open");
+                    toggle.setAttribute("aria-expanded", "false");
+                } else {
+                    openNestedItem(parent, false);
+                }
             }
         });
     });
@@ -1605,22 +1726,24 @@ function setupDropdownToggles() {
         });
 
         navEl.addEventListener("focusout", (e) => {
-            if (isTabletRail() && (!e.relatedTarget || !navEl.contains(e.relatedTarget))) {
+            if (isCompactRail() && (!e.relatedTarget || !navEl.contains(e.relatedTarget))) {
                 closeAllDropdowns();
             }
         });
     }
 
-    // Expose helpers for routing clicks
+    // Expose helpers for routing clicks & viewport changes
     window.closePortalNavDropdowns = closeAllDropdowns;
     window.closeMobileSidebar = closeMobileSidebar;
+    window.isSidebarCompactRail = isCompactRail;
+    window.expandActiveSidebarBranch = expandActiveBranchInSidebar;
 
-    // Close tablet flyouts on outside click; close mobile drawer on Escape
+    // Close compact-rail flyouts on outside click; close mobile drawer on Escape
     if (!document.body.dataset.navOutsideClickBound) {
         document.body.dataset.navOutsideClickBound = "1";
         document.addEventListener("click", (e) => {
             if (!e.target.closest(".portal-nav-dropdown")) {
-                if (isTabletRail()) {
+                if (isCompactRail()) {
                     closeAllDropdowns();
                 }
             }
@@ -1629,9 +1752,24 @@ function setupDropdownToggles() {
             if (e.key === "Escape" && sidebarEl && sidebarEl.classList.contains("drawer-open")) {
                 closeMobileSidebar();
                 if (toggleSidebarBtn) toggleSidebarBtn.focus();
+            } else if (e.key === "Escape" && isCompactRail()) {
+                closeAllDropdowns();
             }
         });
+        window.addEventListener("resize", () => {
+            if (!isMobileView() && sidebarEl && sidebarEl.classList.contains("drawer-open")) {
+                closeMobileSidebar();
+            }
+            if (isCompactRail()) {
+                closeAllDropdowns();
+            } else {
+                expandActiveBranchInSidebar();
+            }
+            syncToggleButtonState();
+        });
     }
+
+    syncToggleButtonState();
 }
 
 // ----------------- Routing & Tab Switching -----------------
@@ -1640,7 +1778,8 @@ function setupRouting() {
     document.querySelectorAll(".portal-nav-btn[data-view]").forEach(btn => {
         btn.addEventListener("click", (e) => {
             e.stopPropagation();
-            if (typeof window.closePortalNavDropdowns === "function") {
+            if (typeof window.isSidebarCompactRail === "function" && window.isSidebarCompactRail() &&
+                typeof window.closePortalNavDropdowns === "function") {
                 window.closePortalNavDropdowns();
             }
             if (typeof window.closeMobileSidebar === "function") {
@@ -1654,7 +1793,8 @@ function setupRouting() {
     document.querySelectorAll(".portal-nav-sub-btn[data-view]").forEach(btn => {
         btn.addEventListener("click", (e) => {
             e.stopPropagation();
-            if (window.innerWidth <= 1080 && typeof window.closePortalNavDropdowns === "function") {
+            if (typeof window.isSidebarCompactRail === "function" && window.isSidebarCompactRail() &&
+                typeof window.closePortalNavDropdowns === "function") {
                 window.closePortalNavDropdowns();
             }
             if (typeof window.closeMobileSidebar === "function") {
@@ -2216,7 +2356,7 @@ function switchView(viewId) {
     }
 
     // Update active class on nav buttons
-    document.querySelectorAll(".portal-nav-btn, .portal-nav-sub-btn").forEach(btn => {
+    document.querySelectorAll(".portal-nav-btn, .portal-nav-sub-btn, .portal-nav-nested-toggle").forEach(btn => {
         btn.classList.remove("active");
     });
 
@@ -2225,11 +2365,21 @@ function switchView(viewId) {
     if (activeBtn) {
         activeBtn.classList.add("active");
         
-        // highlight parent dropdown if it's a sub-menu button
+        // highlight parent dropdown & nested toggle if it's a sub-menu button
         const parentDropdown = activeBtn.closest(".portal-nav-dropdown");
         if (parentDropdown) {
             const dropBtn = parentDropdown.querySelector(".portal-nav-btn");
             if (dropBtn) dropBtn.classList.add("active");
+        }
+        const parentNested = activeBtn.closest(".portal-nav-nested-item");
+        if (parentNested) {
+            const nestedToggle = parentNested.querySelector(":scope > .portal-nav-nested-toggle");
+            if (nestedToggle) nestedToggle.classList.add("active");
+        }
+
+        // Automatically keep the active submenu expanded in expanded sidebar mode
+        if (typeof window.expandActiveSidebarBranch === "function") {
+            window.expandActiveSidebarBranch();
         }
     }
 

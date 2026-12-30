@@ -9,12 +9,12 @@
     <meta name="mobile-web-app-capable" content="yes">
     <title>BT SN Portal | Serialization & Track Trace</title>
     <!-- Offline Plant Intranet Ready Font Stack (No External Google Fonts Dependency) -->
-    <link rel="stylesheet" href="/static/style.css?v=20261229_09">
+    <link rel="stylesheet" href="/static/style.css?v=20261230_01">
 </head>
 <body>
     <header class="site-header">
         <div class="header-left-group">
-            <button type="button" class="btn-sidebar-toggle" id="btn-sidebar-toggle" aria-label="Open navigation menu" aria-controls="portal-sidebar" aria-expanded="false">
+            <button type="button" class="btn-sidebar-toggle" id="btn-sidebar-toggle" aria-label="Toggle navigation sidebar" aria-controls="portal-sidebar" aria-expanded="true" title="Toggle navigation menu">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
             </button>
             <a class="brand" href="#top" aria-label="BT SN Portal home">
@@ -84,9 +84,6 @@
                             <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-gtin-list" id="sub-manage-gtins">Manage GTIN Store</button>
                         </div>
                     </div>
-
-                    <!-- 3. Import S/N -->
-                    <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-sn-import" id="sub-import-sn">3. Import S/N</button>
                 </div>
             </div>
             <div class="portal-nav-dropdown">
@@ -98,20 +95,8 @@
                     <span class="arrow-down" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"></polyline></svg></span>
                 </button>
                 <div class="portal-nav-dropdown-content" role="menu" aria-label="Lines menu">
-                    <!-- 1. Line Submenu -->
-                    <div class="portal-nav-nested-item" id="nested-menu-line">
-                        <button type="button" class="portal-nav-nested-toggle" aria-haspopup="true" aria-expanded="false">
-                            <span>1. Line</span>
-                            <span class="nested-caret" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 4 10 8 6 12"></polyline></svg></span>
-                        </button>
-                        <div class="portal-nav-nested-menu" role="menu" aria-label="Line actions">
-                            <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-line-add" id="sub-add-line">Add Line</button>
-                            <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-line-list" id="sub-manage-lines">Manage Lines</button>
-                        </div>
-                    </div>
-
-                    <!-- 2. Add I/O -->
-                    <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-line-io" id="sub-add-io">2. Add I/O</button>
+                    <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-line-add" id="sub-add-line">1. Add Lines</button>
+                    <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-line-list" id="sub-manage-lines">2. Manage Lines</button>
                 </div>
             </div>
             <div class="portal-nav-dropdown">
@@ -154,16 +139,18 @@
                 </div>
             </div>
             <div class="portal-nav-dropdown admin-only-tab" id="nav-dropdown-admin" style="display: none;">
-                <button type="button" class="portal-nav-btn portal-nav-toggle" aria-haspopup="true" aria-expanded="false" title="ADMIN">
+                <button type="button" class="portal-nav-btn portal-nav-toggle" aria-haspopup="true" aria-expanded="false" title="MASTERS">
                     <span class="nav-btn-main">
                         <span class="nav-lucide-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"></path><path d="m9 12 2 2 4-4"></path></svg></span>
-                        <span class="nav-item-label">ADMIN</span>
+                        <span class="nav-item-label">MASTERS</span>
                     </span>
                     <span class="arrow-down" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"></polyline></svg></span>
                 </button>
-                <div class="portal-nav-dropdown-content" role="menu" aria-label="Admin menu">
+                <div class="portal-nav-dropdown-content" role="menu" aria-label="Masters menu">
                     <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-users" id="nav-btn-users">1. User Management</button>
                     <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-roles" id="nav-btn-roles">2. Roles and Privileges</button>
+                    <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-sn-import" id="sub-import-sn">3. Import S/N</button>
+                    <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-line-io" id="sub-add-io">4. Add I/O</button>
                 </div>
             </div>
         </nav>
@@ -2552,84 +2539,13 @@
                     el.classList.remove('is-open');
                 });
             }
-            if (!e.target.closest('.portal-nav-dropdown')) {
-                document.querySelectorAll('.portal-nav-dropdown-content').forEach(function(c) {
-                    c.classList.remove('show-dropdown');
-                });
-                document.querySelectorAll('.portal-nav-nested-item').forEach(function(item) {
-                    item.classList.remove('is-open');
-                });
-            }
-        });
-
-        // Portal console dropdowns & nested flyout menus (mobile & touch friendly)
-        document.querySelectorAll('.portal-nav-toggle').forEach(function(btn) {
-            if (btn.dataset.navDropdownBound) return;
-            btn.dataset.navDropdownBound = "1";
-            btn.addEventListener('click', function(e) {
-                e.stopPropagation();
-                var dropdown = btn.closest('.portal-nav-dropdown');
-                var content = dropdown ? dropdown.querySelector('.portal-nav-dropdown-content') : null;
-                if (!content) return;
-                var wasOpen = content.classList.contains('show-dropdown');
-                document.querySelectorAll('.portal-nav-dropdown-content').forEach(function(c) {
-                    c.classList.remove('show-dropdown');
-                    c.classList.remove('align-right');
-                });
-                document.querySelectorAll('.portal-nav-nested-item').forEach(function(item) {
-                    item.classList.remove('is-open');
-                });
-                if (!wasOpen) {
-                    content.classList.add('show-dropdown');
-                    // Prevent dropdown from overflowing off right edge on narrow phone screens
-                    var rect = content.getBoundingClientRect();
-                    if (rect.right > window.innerWidth - 8) {
-                        content.classList.add('align-right');
-                    }
-                }
-            });
-        });
-
-        // Close open dropdowns when selecting a sub-menu item or rotating device
-        document.querySelectorAll('.portal-nav-sub-btn').forEach(function(subBtn) {
-            subBtn.addEventListener('click', function() {
-                document.querySelectorAll('.portal-nav-dropdown-content').forEach(function(c) {
-                    c.classList.remove('show-dropdown');
-                    c.classList.remove('align-right');
-                });
-                document.querySelectorAll('.portal-nav-nested-item').forEach(function(item) {
-                    item.classList.remove('is-open');
-                });
-            });
         });
 
         window.addEventListener('orientationchange', function() {
-            document.querySelectorAll('.portal-nav-dropdown-content').forEach(function(c) {
-                c.classList.remove('show-dropdown');
-                c.classList.remove('align-right');
-            });
-            document.querySelectorAll('.portal-nav-nested-item').forEach(function(item) {
-                item.classList.remove('is-open');
-            });
-        });
-
-        document.querySelectorAll('.portal-nav-nested-toggle').forEach(function(toggle) {
-            if (toggle.dataset.navNestedBound) return;
-            toggle.dataset.navNestedBound = "1";
-            toggle.addEventListener('click', function(e) {
-                e.stopPropagation();
-                var parent = toggle.closest('.portal-nav-nested-item');
-                if (!parent) return;
-                var wasOpen = parent.classList.contains('is-open');
-                if (parent.parentElement) {
-                    parent.parentElement.querySelectorAll('.portal-nav-nested-item').forEach(function(item) {
-                        item.classList.remove('is-open');
-                    });
-                }
-                if (!wasOpen) {
-                    parent.classList.add('is-open');
-                }
-            });
+            if (typeof window.isSidebarCompactRail === "function" && window.isSidebarCompactRail() &&
+                typeof window.closePortalNavDropdowns === "function") {
+                window.closePortalNavDropdowns();
+            }
         });
     });
 
@@ -2738,6 +2654,6 @@
         }
     };
     </script>
-    <script src="/static/app.js?v=20261229_07"></script>
+    <script src="/static/app.js?v=20261230_03"></script>
 </body>
 </html>
