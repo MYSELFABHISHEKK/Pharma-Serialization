@@ -9,7 +9,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <title>BT SN Portal | Serialization & Track Trace</title>
     <!-- Offline Plant Intranet Ready Font Stack (No External Google Fonts Dependency) -->
-    <link rel="stylesheet" href="/static/style.css?v=20261231_03">
+    <link rel="stylesheet" href="/static/style.css?v=20261231_05">
 </head>
 <body>
     <header class="site-header">
@@ -81,7 +81,7 @@
                         </button>
                         <div class="portal-nav-nested-menu" role="menu" aria-label="GTIN actions">
                             <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-gtin-add" id="sub-add-gtin">Add GTIN</button>
-                            <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-gtin-list" id="sub-manage-gtins">Manage GTIN Store</button>
+                            <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-gtin-list" id="sub-manage-gtins">Manage GTIN</button>
                         </div>
                     </div>
                 </div>
@@ -756,13 +756,9 @@
 
                 <!-- 6. GTIN LIST VIEW -->
                 <div class="portal-view hidden" id="view-gtin-list">
-                    <div class="card">
-                        <div class="card-header flex-header">
-                            <div>
-                                <h3>Manage GTIN Store</h3>
-                                <p>View and manage packaging GTIN layout mappings.</p>
-                            </div>
-                            <button class="btn primary-btn btn-sm" id="btn-goto-add-gtin">Add GTIN</button>
+                    <div class="card manage-gtin-card">
+                        <div class="card-header manage-gtin-header">
+                            <h3>Manage GTIN</h3>
                         </div>
                         <div class="card-body">
                             <!-- Filters panel -->
@@ -781,8 +777,8 @@
                                 <button class="btn primary-btn" id="btn-filter-gtins">Go</button>
                             </div>
 
-                            <div class="table-container mt-4">
-                                <table class="table">
+                            <div class="table-container manage-gtin-table-scroll">
+                                <table class="table manage-gtin-table">
                                     <thead>
                                         <tr>
                                             <th>Manufacturer</th>
