@@ -2131,7 +2131,7 @@ function renderBatchList(batches) {
         else if (b.status === "LOADED") { statusClass = "badge-info"; }
         else if (b.status === "STARTED") { statusClass = "badge-warning"; }
         else if (b.status === "RECONCILED") { statusClass = "badge-primary"; }
-        else if (b.status === "CLOSED") { statusClass = "badge-dark"; statusLabel = "🔒 CLOSED"; }
+        else if (b.status === "CLOSED") { statusClass = "badge-dark"; statusLabel = "CLOSED"; }
         else if (b.status === "FAILED") { statusClass = "badge-danger"; }
 
         const prod = registeredProducts.find(p => p.product_id === b.product_id);
@@ -2228,9 +2228,9 @@ function renderLiveBatches(batches) {
         let statusLabel = b.status || "UNKNOWN";
         if (b.status === "COMPLETED") { statusClass = "badge-success"; }
         else if (b.status === "LOADED") { statusClass = "badge-info"; }
-        else if (b.status === "STARTED") { statusClass = "badge-warning"; statusLabel = "● IN PROGRESS"; }
+        else if (b.status === "STARTED") { statusClass = "badge-warning"; statusLabel = "IN PROGRESS"; }
         else if (b.status === "RECONCILED") { statusClass = "badge-primary"; }
-        else if (b.status === "CLOSED") { statusClass = "badge-dark"; statusLabel = "🔒 CLOSED"; }
+        else if (b.status === "CLOSED") { statusClass = "badge-dark"; statusLabel = "CLOSED"; }
         else if (b.status === "FAILED") { statusClass = "badge-danger"; }
 
         const prod = registeredProducts.find(p => p.product_id === b.product_id);
@@ -4645,7 +4645,7 @@ window.showBatchSummary = async function(batchId) {
         const exportBtn = document.getElementById("btn-summary-export-xml");
 
         if (lockBadge) {
-            lockBadge.textContent = b.is_locked ? "🔒 LOCKED & CLOSED" : b.status;
+            lockBadge.textContent = b.is_locked ? "LOCKED & CLOSED" : b.status;
             lockBadge.className = `badge ${b.is_locked ? "badge-dark" : "badge-info"}`;
         }
 
@@ -5791,7 +5791,7 @@ window.loadBatchSummaryReport = async function() {
                 <td><strong style="color: #c5221f;">${b.reconciled_rejected_count}</strong></td>
                 <td>${b.reconciled_unused_count}</td>
                 <td><strong style="color: #0369a1;">${b.yield_percentage !== null ? b.yield_percentage + '%' : 'Pending'}</strong></td>
-                <td><span class="badge ${statusBadge}">${b.is_locked ? '🔒 CLOSED' : b.status}</span></td>
+                <td><span class="badge ${statusBadge}">${b.is_locked ? 'CLOSED' : b.status}</span></td>
             `;
             tbody.appendChild(tr);
         });
@@ -5846,7 +5846,7 @@ async function loadDetailedBatchReport() {
                 <div class="dashboard-grid mb-3">
                     <div class="dash-card">
                         <h4>Lifecycle Status</h4>
-                        <p class="dash-metric" style="font-size: 1.25rem;">${b.is_locked ? '🔒 CLOSED & LOCKED' : b.status}</p>
+                        <p class="dash-metric" style="font-size: 1.25rem;">${b.is_locked ? 'LOCKED & CLOSED' : b.status}</p>
                     </div>
                     <div class="dash-card">
                         <h4>Yield Percentage</h4>

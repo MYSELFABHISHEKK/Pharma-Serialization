@@ -9,7 +9,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <title>BT SN Portal | Serialization & Track Trace</title>
     <!-- Offline Plant Intranet Ready Font Stack (No External Google Fonts Dependency) -->
-    <link rel="stylesheet" href="/static/style.css?v=20261230_01">
+    <link rel="stylesheet" href="/static/style.css?v=20261231_03">
 </head>
 <body>
     <header class="site-header">
@@ -547,13 +547,9 @@
 
                 <!-- 4. PRODUCT LIST VIEW -->
                 <div class="portal-view hidden" id="view-product-list">
-                    <div class="card">
-                        <div class="card-header flex-header">
-                            <div>
-                                <h3>Manage Products</h3>
-                                <p>Search and manage registered product profiles.</p>
-                            </div>
-                            <button class="btn primary-btn btn-sm" id="btn-goto-add-product">Add Product</button>
+                    <div class="card manage-product-card">
+                        <div class="card-header manage-product-header">
+                            <h3>Manage Product</h3>
                         </div>
                         <div class="card-body">
                             <!-- Filters panel -->
@@ -583,8 +579,8 @@
                                 <button class="btn primary-btn" id="btn-filter-products">Go</button>
                             </div>
 
-                            <div class="table-container mt-4">
-                                <table class="table">
+                            <div class="table-container manage-product-table-scroll">
+                                <table class="table manage-product-table">
                                     <thead>
                                         <tr>
                                             <th>Manufacturer</th>
@@ -1551,19 +1547,24 @@
                         <div class="manage-line-tabs-bar">
                             <div class="roles-pill-bar" style="border: none; background: transparent; padding: 0;">
                                 <button type="button" class="role-pill-btn active" id="tab-btn-line-overview" onclick="window.switchLineTab('overview')">
-                                    <span>🖥 Line Overview &amp; Monitoring</span>
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>
+                                    <span>Line Overview &amp; Monitoring</span>
                                 </button>
                                 <button type="button" class="role-pill-btn" id="tab-btn-line-dispatch" onclick="window.switchLineTab('dispatch')">
-                                    <span>📤 Serial Dispatch Management</span>
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+                                    <span>Serial Dispatch Management</span>
                                 </button>
                                 <button type="button" class="role-pill-btn" id="tab-btn-line-responses" onclick="window.switchLineTab('responses')">
-                                    <span>📥 L2 Response Ingestion</span>
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                                    <span>L2 Response Ingestion</span>
                                 </button>
                                 <button type="button" class="role-pill-btn" id="tab-btn-line-recon" onclick="window.switchLineTab('recon')">
-                                    <span>⚖ Reconciliation Dashboard</span>
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>
+                                    <span>Reconciliation Dashboard</span>
                                 </button>
                                 <button type="button" class="role-pill-btn" id="tab-btn-line-logs" onclick="window.switchLineTab('logs')">
-                                    <span>📋 Integration &amp; Transfer Logs</span>
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
+                                    <span>Integration &amp; Transfer Logs</span>
                                 </button>
                             </div>
                         </div>
@@ -1572,26 +1573,26 @@
                             <!-- ================= TAB 1: LINE OVERVIEW & MONITORING ================= -->
                             <div id="line-tab-overview">
                                 <!-- Top KPI Overview Cards -->
-                                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px;">
-                                    <div class="stat-card" style="background:#f0fdf4; border-left:4px solid #16a34a; padding:14px; border-radius:6px;">
-                                        <div style="font-size:0.78rem; text-transform:uppercase; color:#15803d; font-weight:700;">Packaging Lines</div>
-                                        <div style="font-size:1.6rem; font-weight:800; color:#14532d; margin-top:4px;" id="stat-total-lines">0</div>
-                                        <div style="font-size:0.75rem; color:#4ade80;">Configured shop-floor units</div>
+                                <div class="kpi-stats-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px;">
+                                    <div class="stat-card kpi-stat-card kpi-accent-green">
+                                        <div class="kpi-stat-label">Packaging Lines</div>
+                                        <div class="kpi-stat-value" id="stat-total-lines">0</div>
+                                        <div class="kpi-stat-sub">Configured shop-floor units</div>
                                     </div>
-                                    <div class="stat-card" style="background:#eff6ff; border-left:4px solid #2563eb; padding:14px; border-radius:6px;">
-                                        <div style="font-size:0.78rem; text-transform:uppercase; color:#1d4ed8; font-weight:700;">Connected Online</div>
-                                        <div style="font-size:1.6rem; font-weight:800; color:#1e3a8a; margin-top:4px;" id="stat-connected-lines">0</div>
-                                        <div style="font-size:0.75rem; color:#60a5fa;">Responsive L2 controllers</div>
+                                    <div class="stat-card kpi-stat-card kpi-accent-blue">
+                                        <div class="kpi-stat-label">Connected Online</div>
+                                        <div class="kpi-stat-value" id="stat-connected-lines">0</div>
+                                        <div class="kpi-stat-sub">Responsive L2 controllers</div>
                                     </div>
-                                    <div class="stat-card" style="background:#fefce8; border-left:4px solid #ca8a04; padding:14px; border-radius:6px;">
-                                        <div style="font-size:0.78rem; text-transform:uppercase; color:#a16207; font-weight:700;">Active Batches In Run</div>
-                                        <div style="font-size:1.6rem; font-weight:800; color:#713f12; margin-top:4px;" id="stat-active-dispatches">0</div>
-                                        <div style="font-size:0.75rem; color:#facc15;">Dispatched to equipment</div>
+                                    <div class="stat-card kpi-stat-card kpi-accent-amber">
+                                        <div class="kpi-stat-label">Active Batches In Run</div>
+                                        <div class="kpi-stat-value" id="stat-active-dispatches">0</div>
+                                        <div class="kpi-stat-sub">Dispatched to equipment</div>
                                     </div>
-                                    <div class="stat-card" style="background:#faf5ff; border-left:4px solid #9333ea; padding:14px; border-radius:6px;">
-                                        <div style="font-size:0.78rem; text-transform:uppercase; color:#7e22ce; font-weight:700;">Reconciliation Yield</div>
-                                        <div style="font-size:1.6rem; font-weight:800; color:#581c87; margin-top:4px;" id="stat-overall-yield">100.0%</div>
-                                        <div style="font-size:0.75rem; color:#c084fc;">Mean packaging yield</div>
+                                    <div class="stat-card kpi-stat-card kpi-accent-purple">
+                                        <div class="kpi-stat-label">Reconciliation Yield</div>
+                                        <div class="kpi-stat-value" id="stat-overall-yield">100.0%</div>
+                                        <div class="kpi-stat-sub">Mean packaging yield</div>
                                     </div>
                                 </div>
 
@@ -1618,10 +1619,10 @@
 
                             <!-- ================= TAB 2: SERIAL DISPATCH MANAGEMENT ================= -->
                             <div id="line-tab-dispatch" class="hidden">
-                                <div class="card mb-4" style="background: #fbfcfe; border: 1px solid #dbeafe;">
-                                    <div class="card-header" style="background: transparent; border-bottom: 1px solid #e2e8f0;">
-                                        <h4 style="margin: 0; font-size: 1rem; color: #1e3a8a;">Dispatch Serial Numbers to Packaging Line</h4>
-                                        <p style="margin: 4px 0 0 0; font-size: 0.8rem; color: #64748b;">Allocate and push pre-generated serial numbers from an active batch to the Level 2 packaging line system.</p>
+                                <div class="card mb-4 sub-panel-card">
+                                    <div class="card-header sub-panel-card-header">
+                                        <h4>Dispatch Serial Numbers to Packaging Line</h4>
+                                        <p>Allocate and push pre-generated serial numbers from an active batch to the Level 2 packaging line system.</p>
                                     </div>
                                     <form id="serial-dispatch-form" class="card-body" onsubmit="window.handleSerialDispatchSubmit(event)">
                                         <div class="form-row">
@@ -1660,7 +1661,10 @@
                                 <div class="table-container">
                                     <div class="flex-header mb-2">
                                         <h4 style="margin:0; font-size:0.95rem; color:#1e293b;">Dispatch Execution History</h4>
-                                        <button class="btn secondary-btn btn-sm" onclick="window.loadDispatches()">🔄 Refresh</button>
+                                        <button class="btn secondary-btn btn-sm" onclick="window.loadDispatches()">
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:5px;" aria-hidden="true"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                                            <span>Refresh</span>
+                                        </button>
                                     </div>
                                     <table class="table" id="dispatches-table">
                                         <thead>
@@ -1684,10 +1688,10 @@
 
                             <!-- ================= TAB 3: L2 RESPONSE INGESTION ================= -->
                             <div id="line-tab-responses" class="hidden">
-                                <div class="card mb-4" style="background: #fbfcfe; border: 1px solid #dbeafe;">
-                                    <div class="card-header" style="background: transparent; border-bottom: 1px solid #e2e8f0;">
-                                        <h4 style="margin: 0; font-size: 1rem; color: #1e3a8a;">Manual L2 Response File Upload</h4>
-                                        <p style="margin: 4px 0 0 0; font-size: 0.8rem; color: #64748b;">Upload execution feedback files from air-gapped packaging line systems (CSV, TXT, TSV, JSON) for automatic reconciliation.</p>
+                                <div class="card mb-4 sub-panel-card">
+                                    <div class="card-header sub-panel-card-header">
+                                        <h4>Manual L2 Response File Upload</h4>
+                                        <p>Upload execution feedback files from air-gapped packaging line systems (CSV, TXT, TSV, JSON) for automatic reconciliation.</p>
                                     </div>
                                     <form id="l2-upload-form" class="card-body" onsubmit="window.handleL2ResponseUpload(event)">
                                         <div class="form-row">
@@ -1718,7 +1722,10 @@
                                 <div class="table-container">
                                     <div class="flex-header mb-2">
                                         <h4 style="margin:0; font-size:0.95rem; color:#1e293b;">Inbound Response Files &amp; Feedback History</h4>
-                                        <button class="btn secondary-btn btn-sm" onclick="window.loadL2Responses()">🔄 Refresh</button>
+                                        <button class="btn secondary-btn btn-sm" onclick="window.loadL2Responses()">
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:5px;" aria-hidden="true"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                                            <span>Refresh</span>
+                                        </button>
                                     </div>
                                     <table class="table" id="responses-table">
                                         <thead>
@@ -1746,30 +1753,30 @@
                             <!-- ================= TAB 4: RECONCILIATION DASHBOARD ================= -->
                             <div id="line-tab-recon" class="hidden">
                                 <!-- Granular 12-Category Reconciliation Metrics -->
-                                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px;">
-                                    <div class="stat-card" style="background:#f8fafc; border-left:4px solid #64748b; padding:12px; border-radius:6px;">
-                                        <div style="font-size:0.75rem; text-transform:uppercase; color:#475569; font-weight:700;">Total Dispatched</div>
-                                        <div style="font-size:1.4rem; font-weight:800; color:#1e293b; margin-top:2px;" id="recon-metric-dispatched">0</div>
+                                <div class="kpi-stats-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px;">
+                                    <div class="stat-card kpi-stat-card kpi-accent-slate">
+                                        <div class="kpi-stat-label">Total Dispatched</div>
+                                        <div class="kpi-stat-value kpi-stat-value-sm" id="recon-metric-dispatched">0</div>
                                     </div>
-                                    <div class="stat-card" style="background:#f0fdf4; border-left:4px solid #16a34a; padding:12px; border-radius:6px;">
-                                        <div style="font-size:0.75rem; text-transform:uppercase; color:#15803d; font-weight:700;">Verified Good</div>
-                                        <div style="font-size:1.4rem; font-weight:800; color:#14532d; margin-top:2px;" id="recon-metric-good">0</div>
+                                    <div class="stat-card kpi-stat-card kpi-accent-green">
+                                        <div class="kpi-stat-label">Verified Good</div>
+                                        <div class="kpi-stat-value kpi-stat-value-sm" id="recon-metric-good">0</div>
                                     </div>
-                                    <div class="stat-card" style="background:#fef2f2; border-left:4px solid #dc2626; padding:12px; border-radius:6px;">
-                                        <div style="font-size:0.75rem; text-transform:uppercase; color:#b91c1c; font-weight:700;">Total Rejected</div>
-                                        <div style="font-size:1.4rem; font-weight:800; color:#7f1d1d; margin-top:2px;" id="recon-metric-rejected">0</div>
+                                    <div class="stat-card kpi-stat-card kpi-accent-red">
+                                        <div class="kpi-stat-label">Total Rejected</div>
+                                        <div class="kpi-stat-value kpi-stat-value-sm" id="recon-metric-rejected">0</div>
                                     </div>
-                                    <div class="stat-card" style="background:#fff7ed; border-left:4px solid #ea580c; padding:12px; border-radius:6px;">
-                                        <div style="font-size:0.75rem; text-transform:uppercase; color:#c2410c; font-weight:700;">Missing in L2</div>
-                                        <div style="font-size:1.4rem; font-weight:800; color:#7c2d12; margin-top:2px;" id="recon-metric-missing">0</div>
+                                    <div class="stat-card kpi-stat-card kpi-accent-amber">
+                                        <div class="kpi-stat-label">Missing in L2</div>
+                                        <div class="kpi-stat-value kpi-stat-value-sm" id="recon-metric-missing">0</div>
                                     </div>
-                                    <div class="stat-card" style="background:#faf5ff; border-left:4px solid #a855f7; padding:12px; border-radius:6px;">
-                                        <div style="font-size:0.75rem; text-transform:uppercase; color:#7e22ce; font-weight:700;">Unexpected Serials</div>
-                                        <div style="font-size:1.4rem; font-weight:800; color:#581c87; margin-top:2px;" id="recon-metric-unexpected">0</div>
+                                    <div class="stat-card kpi-stat-card kpi-accent-purple">
+                                        <div class="kpi-stat-label">Unexpected Serials</div>
+                                        <div class="kpi-stat-value kpi-stat-value-sm" id="recon-metric-unexpected">0</div>
                                     </div>
-                                    <div class="stat-card" style="background:#eff6ff; border-left:4px solid #2563eb; padding:12px; border-radius:6px;">
-                                        <div style="font-size:0.75rem; text-transform:uppercase; color:#1d4ed8; font-weight:700;">Packaging Yield %</div>
-                                        <div style="font-size:1.4rem; font-weight:800; color:#1e3a8a; margin-top:2px;" id="recon-metric-yield">100.0%</div>
+                                    <div class="stat-card kpi-stat-card kpi-accent-blue">
+                                        <div class="kpi-stat-label">Packaging Yield %</div>
+                                        <div class="kpi-stat-value kpi-stat-value-sm" id="recon-metric-yield">100.0%</div>
                                     </div>
                                 </div>
 
@@ -1817,7 +1824,10 @@
                             <div id="line-tab-logs" class="hidden">
                                 <div class="flex-header mb-3">
                                     <h4 style="margin:0; font-size:0.95rem; color:#1e293b;">Automated File &amp; API Transfer Activity Log</h4>
-                                    <button class="btn secondary-btn btn-sm" onclick="window.loadTransferLogs()">🔄 Refresh Logs</button>
+                                    <button class="btn secondary-btn btn-sm" onclick="window.loadTransferLogs()">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:5px;" aria-hidden="true"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                                        <span>Refresh Logs</span>
+                                    </button>
                                 </div>
                                 <div class="table-container">
                                     <table class="table" id="transfer-logs-table">
@@ -2654,6 +2664,6 @@
         }
     };
     </script>
-    <script src="/static/app.js?v=20261230_03"></script>
+    <script src="/static/app.js?v=20261231_01"></script>
 </body>
 </html>
