@@ -9,7 +9,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <title>BT SN Portal | Serialization & Track Trace</title>
     <!-- Offline Plant Intranet Ready Font Stack (No External Google Fonts Dependency) -->
-    <link rel="stylesheet" href="/static/style.css?v=20270102_01">
+    <link rel="stylesheet" href="/static/style.css?v=20270102_02">
 </head>
 <body>
     <header class="site-header">
@@ -300,39 +300,24 @@
 
                 <!-- 3. PRODUCT ADD VIEW -->
                 <div class="portal-view hidden" id="view-product-add">
-                    <div class="card">
-                        <div class="card-header">
-                            <h3 id="product-form-title">Add Product</h3>
-                            <p>Register a product master and define its packaging rules.</p>
+                    <div class="card manage-master-form-card">
+                        <div class="card-header manage-master-header">
+                            <div>
+                                <h3 id="product-form-title">Add Product</h3>
+                                <p>Register pharmaceutical product classifications, packaging specifications, and market compliance profiles.</p>
+                            </div>
                         </div>
                         <form id="product-form" class="card-body" novalidate>
-                            <!-- Section: Product Classification -->
+                            <div class="mandatory-alert">
+                                <span class="info-icon">ℹ</span> Fields marked with <span class="required-star">*</span> are mandatory.
+                            </div>
+
+                            <!-- 1. Product Classification -->
                             <div class="form-section-panel">
-                                <h4>Product Classification</h4>
+                                <h4>1. Product Classification</h4>
                                 <div class="form-row">
                                     <div class="form-group flex-1">
-                                        <label for="prod-regulatory">Regulatory Authority *</label>
-                                        <select id="prod-regulatory" onchange="window.toggleAuthorityPanels ? window.toggleAuthorityPanels(this.value) : null">
-                                            <option value="" disabled selected>-- Select Regulatory --</option>
-                                            <option value="DSCSA">DSCSA (US)</option>
-                                            <option value="EUFMD">EUFMD (Europe)</option>
-                                            <option value="DGFT">DGFT (India)</option>
-                                            <option value="OTHER">Other / Global</option>
-                                        </select>
-                                    </div>
-                                    <div class="form-group flex-1">
-                                        <label for="prod-codeprovider">Code Provider *</label>
-                                        <select id="prod-codeprovider">
-                                            <option value="" disabled selected>-- Select Code Provider --</option>
-                                            <option value="GS1">GS1</option>
-                                            <option value="HIBCC">HIBCC</option>
-                                            <option value="OTHER">Other</option>
-                                        </select>
-                                    </div>
-                                </div>
-                                <div class="form-row">
-                                    <div class="form-group flex-1">
-                                        <label for="prod-manufacturer">Manufacturer *</label>
+                                        <label for="prod-manufacturer">Manufacturer <span class="required-star">*</span></label>
                                         <select id="prod-manufacturer">
                                             <option value="" disabled selected>-- Select Manufacturer --</option>
                                             <option value="TEST PHARMA">TEST PHARMA</option>
@@ -341,7 +326,7 @@
                                         <small class="hint master-context-hint hidden" id="prod-mfg-context-hint"></small>
                                     </div>
                                     <div class="form-group flex-1">
-                                        <label for="prod-plant">Plant *</label>
+                                        <label for="prod-plant">Plant <span class="required-star">*</span></label>
                                         <select id="prod-plant">
                                             <option value="" disabled selected>-- Select Plant --</option>
                                             <option value="TESTPLANT">TESTPLANT</option>
@@ -350,7 +335,7 @@
                                         <small class="hint master-context-hint hidden" id="prod-plant-context-hint"></small>
                                     </div>
                                     <div class="form-group flex-1">
-                                        <label for="prod-marketinglevel">Marketing Level *</label>
+                                        <label for="prod-marketinglevel">Marketing Level <span class="required-star">*</span></label>
                                         <select id="prod-marketinglevel">
                                             <option value="" disabled selected>-- Select Marketing Level --</option>
                                             <option value="Export">Export</option>
@@ -360,16 +345,16 @@
                                 </div>
                             </div>
 
-                            <!-- Section: Product Details -->
-                            <div class="form-section-panel mt-4">
-                                <h4>Product Details</h4>
+                            <!-- 2. Product Details -->
+                            <div class="form-section-panel mt-3">
+                                <h4>2. Product Details</h4>
                                 <div class="form-row">
                                     <div class="form-group flex-1">
-                                        <label for="prod-id">Product Code *</label>
+                                        <label for="prod-id">Product Code <span class="required-star">*</span></label>
                                         <input type="text" id="prod-id" placeholder="ATOR-20" required autocomplete="off">
                                     </div>
                                     <div class="form-group flex-1">
-                                        <label for="prod-name">Product Name 1 *</label>
+                                        <label for="prod-name">Product Name 1 <span class="required-star">*</span></label>
                                         <input type="text" id="prod-name" placeholder="Atorvastatin Calcium 20mg" required autocomplete="off">
                                     </div>
                                 </div>
@@ -382,37 +367,45 @@
                                         <label for="prod-name3">Product Name 3</label>
                                         <input type="text" id="prod-name3" placeholder="Additional details" autocomplete="off">
                                     </div>
-                                    <div class="form-group flex-1">
-                                        <label for="prod-stk">STK</label>
-                                        <input type="text" id="prod-stk" placeholder="STK Number" autocomplete="off">
-                                    </div>
                                 </div>
                                 <div class="form-row">
-                                    <div class="form-group flex-1">
-                                        <label for="prod-mfgby">Manufactured By</label>
-                                        <input type="text" id="prod-mfgby" placeholder="Manufacturing Entity" autocomplete="off">
-                                    </div>
-                                    <div class="form-group flex-1">
-                                        <label for="prod-distby">Distributed By</label>
-                                        <input type="text" id="prod-distby" placeholder="Distribution Entity" autocomplete="off">
-                                    </div>
-                                    <div class="form-group flex-1">
-                                        <label for="prod-storage">Storage Condition</label>
-                                        <input type="text" id="prod-storage" placeholder="Store under 25°C" autocomplete="off">
-                                    </div>
-                                </div>
-                                <div class="form-row">
-                                    <div class="form-group flex-1">
-                                        <label for="prod-license">License</label>
-                                        <input type="text" id="prod-license" placeholder="Mfg License No" autocomplete="off">
-                                    </div>
                                     <div class="form-group flex-1">
                                         <label for="prod-generic">Generic Name</label>
                                         <input type="text" id="prod-generic" placeholder="Atorvastatin" autocomplete="off">
                                     </div>
                                     <div class="form-group flex-1">
                                         <label for="prod-composition">Composition</label>
-                                        <input type="text" id="prod-composition" placeholder="Excipients/Active Ingr" autocomplete="off">
+                                        <input type="text" id="prod-composition" placeholder="Excipients/Active Ingredient" autocomplete="off">
+                                    </div>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group flex-1">
+                                        <label for="prod-storage">Storage Condition</label>
+                                        <input type="text" id="prod-storage" placeholder="Store under 25°C" autocomplete="off">
+                                    </div>
+                                    <div class="form-group flex-1">
+                                        <label for="prod-license">License</label>
+                                        <input type="text" id="prod-license" placeholder="Mfg License No" autocomplete="off">
+                                    </div>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group flex-1">
+                                        <label for="prod-price">Unit Price</label>
+                                        <input type="text" id="prod-price" placeholder="10.50" autocomplete="off">
+                                    </div>
+                                    <div class="form-group flex-1">
+                                        <label for="prod-mfgby">Manufactured By</label>
+                                        <input type="text" id="prod-mfgby" placeholder="Manufacturing Entity" autocomplete="off">
+                                    </div>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group flex-1">
+                                        <label for="prod-distby">Distributed By</label>
+                                        <input type="text" id="prod-distby" placeholder="Distribution Entity" autocomplete="off">
+                                    </div>
+                                    <div class="form-group flex-1">
+                                        <label for="prod-remark">Remark</label>
+                                        <input type="text" id="prod-remark" placeholder="Special comments" autocomplete="off">
                                     </div>
                                 </div>
                                 <div class="form-row">
@@ -421,114 +414,214 @@
                                         <input type="text" id="prod-usagedose" placeholder="As directed by physician" autocomplete="off">
                                     </div>
                                     <div class="form-group flex-1">
-                                        <label for="prod-remark">Remark</label>
-                                        <input type="text" id="prod-remark" placeholder="Special comments" autocomplete="off">
-                                    </div>
-                                    <div class="form-group flex-1">
-                                        <label for="prod-price">Unit Price</label>
-                                        <input type="text" id="prod-price" placeholder="10.50" autocomplete="off">
+                                        <label for="prod-stk">STK</label>
+                                        <input type="text" id="prod-stk" placeholder="STK Number" autocomplete="off">
                                     </div>
                                 </div>
+                            </div>
 
+                            <!-- 3. Product Packaging Details -->
+                            <div class="form-section-panel prod-section-with-action mt-3">
+                                <div class="prod-panel-header">
+                                    <h4>3. Product Packaging Details</h4>
+                                    <button type="button" class="btn-add-level-icon" id="btn-add-extra-packaging" title="Add additional packaging level (e.g. Secondary / Tertiary)" aria-label="Add packaging level">+</button>
+                                </div>
                                 <div class="form-row">
                                     <div class="form-group flex-1">
-                                        <label for="prod-gtin">GTIN (Global Trade Item Number) *</label>
-                                        <input type="text" id="prod-gtin" placeholder="08901072000534" maxlength="14" required autocomplete="off">
+                                        <label for="prod-pkg-category">Packaging Category <span class="required-star">*</span></label>
+                                        <select id="prod-pkg-category">
+                                            <option value="" disabled selected>Select Packaging Category</option>
+                                            <option value="Primary">Primary</option>
+                                            <option value="Secondary">Secondary</option>
+                                            <option value="Inner">Inner</option>
+                                            <option value="Tertiary">Tertiary</option>
+                                            <option value="Case GTIN">Case GTIN</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group flex-1">
+                                        <label for="prod-gtin">GTIN <span class="required-star">*</span></label>
+                                        <input type="text" id="prod-gtin" placeholder="Enter GTIN Number" maxlength="14" required autocomplete="off">
                                         <small class="hint master-context-hint hidden" id="prod-gtin-prefix-hint"></small>
                                     </div>
                                 </div>
-
-                                <!-- Conditional fields for DSCSA -->
-                                <div class="form-row hidden" id="panel-dscsa">
-                                    <div class="form-group flex-1">
-                                        <label for="prod-ndc">NDC *</label>
-                                        <input type="text" id="prod-ndc" placeholder="3-4-2 NDC format" autocomplete="off">
-                                    </div>
-                                    <div class="form-group flex-1">
-                                        <label for="prod-ndctype">NDC Type *</label>
-                                        <select id="prod-ndctype">
-                                            <option value="" disabled selected>-- Select NDCType --</option>
-                                            <option value="10-digit">10 Digit NDC</option>
-                                            <option value="11-digit">11 Digit NDC</option>
-                                        </select>
-                                    </div>
-                                </div>
-
-                                <!-- Conditional fields for EUFMD -->
-                                <div class="form-row hidden" id="panel-eufmd">
-                                    <div class="form-group flex-1">
-                                        <label for="prod-countrycode-type">Country Drug Code Type *</label>
-                                        <select id="prod-countrycode-type">
-                                            <option value="" disabled selected>-- Select Country Code Type --</option>
-                                            <option value="PPN">PPN (Germany)</option>
-                                            <option value="CIP">CIP (France)</option>
-                                        </select>
-                                    </div>
-                                    <div class="form-group flex-1">
-                                        <label for="prod-countrycode">Country Drug Code *</label>
-                                        <input type="text" id="prod-countrycode" placeholder="National Code" autocomplete="off">
-                                    </div>
-                                </div>
-
-                                <div class="form-row" id="panel-material-nhrn">
-                                    <div class="form-group flex-1">
-                                        <label for="prod-materialnumber">Internal Material Number</label>
-                                        <input type="text" id="prod-materialnumber" placeholder="MAT-10293" autocomplete="off">
-                                    </div>
-                                    <div class="form-group flex-1">
-                                        <label for="prod-nnhrn">NNHRN</label>
-                                        <input type="text" id="prod-nnhrn" placeholder="National Registry Number" autocomplete="off">
-                                    </div>
-                                    <div class="form-group flex-1">
-                                        <label for="prod-nhrnai-type">NHRN AI Type</label>
-                                        <select id="prod-nhrnai-type">
-                                            <option value="" disabled selected>-- Select AI Type --</option>
-                                            <option value="AI-710">AI-710</option>
-                                            <option value="AI-711">AI-711</option>
-                                        </select>
-                                    </div>
-                                </div>
-
                                 <div class="form-row">
                                     <div class="form-group flex-1">
-                                        <label for="prod-itemcode-type">ITEM Code Type *</label>
-                                        <select id="prod-itemcode-type">
-                                            <option value="" disabled selected>-- Select ITEM Code Type --</option>
-                                            <option value="GTIN">GTIN</option>
-                                            <option value="NTIN">NTIN</option>
+                                        <label for="prod-codelen">Code Length <span class="required-star">*</span></label>
+                                        <input type="number" id="prod-codelen" placeholder="Enter Code Length" min="4" max="30" value="20" autocomplete="off">
+                                    </div>
+                                    <div class="form-group flex-1">
+                                        <label for="prod-codeprovider">Code Provider <span class="required-star">*</span></label>
+                                        <select id="prod-codeprovider">
+                                            <option value="" disabled selected>Select Code Provider</option>
+                                            <option value="Internal">Internal</option>
+                                            <option value="TraceLink">TraceLink</option>
+                                            <option value="Rfxcel">Rfxcel</option>
+                                            <option value="SAP">SAP</option>
+                                            <option value="TraceKey">TraceKey</option>
+                                            <option value="GS1">GS1</option>
+                                            <option value="HIBCC">HIBCC</option>
+                                            <option value="OTHER">Other</option>
                                         </select>
                                     </div>
-                                    <div class="form-group flex-1">
-                                        <label for="prod-itemcode">Item Code *</label>
-                                        <input type="text" id="prod-itemcode" placeholder="Item Code string" required autocomplete="off">
-                                    </div>
                                 </div>
-                            </div>
-
-                            <!-- Section: Product Image -->
-                            <div class="form-section-panel mt-4">
-                                <h4>Product Image</h4>
-                                <div class="form-group">
-                                    <label for="prod-image">Upload Image (Max 3KB) *</label>
-                                    <input type="file" id="prod-image" accept="image/*">
-                                    <div class="img-preview-container mt-2">
-                                        <img id="prod-img-preview" src="" alt="No Image Selected" class="hidden">
-                                        <span id="prod-img-size-info" class="hint"></span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Section: Activate State & Fields -->
-                            <div class="form-section-panel mt-4">
-                                <h4>Other Details</h4>
                                 <div class="form-row">
                                     <div class="form-group flex-1">
-                                        <label>Activate Product *</label>
-                                        <div class="radio-group">
-                                            <label><input type="radio" name="prod-active" value="true" checked> Yes</label>
-                                            <label><input type="radio" name="prod-active" value="false"> No</label>
+                                        <label for="prod-codebank-limit">Code Bank Limit <span class="required-star">*</span></label>
+                                        <input type="number" id="prod-codebank-limit" placeholder="Enter Code Bank Limit" min="1" autocomplete="off">
+                                    </div>
+                                    <div class="form-group flex-1">
+                                        <label for="prod-caseqty">Case Quantity (For Logistic Unit) <span class="required-star">*</span></label>
+                                        <input type="number" id="prod-caseqty" placeholder="Enter Case Quantity" min="0" autocomplete="off">
+                                    </div>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group flex-1">
+                                        <label for="prod-pkgsize">Packaging Size <span class="required-star">*</span></label>
+                                        <select id="prod-pkgsize">
+                                            <option value="" disabled selected>Select Packaging Size</option>
+                                            <option value="10x10 Tablets">10x10 Tablets</option>
+                                            <option value="1x10 Tablets">1x10 Tablets</option>
+                                            <option value="1x30 Tablets">1x30 Tablets</option>
+                                            <option value="1x60 Capsules">1x60 Capsules</option>
+                                            <option value="20x10">20x10</option>
+                                            <option value="1x30 ml Bottle">1x30 ml Bottle</option>
+                                            <option value="1x10 ml Vial">1x10 ml Vial</option>
+                                            <option value="Shipper 50 Packs">Shipper 50 Packs</option>
+                                            <option value="__CUSTOM__">Other / Custom Size...</option>
+                                        </select>
+                                        <input type="text" id="prod-pkgsize-custom" class="mt-2 hidden" placeholder="Enter custom packaging size (e.g. 15x10 Capsules)" autocomplete="off">
+                                    </div>
+                                    <div class="form-group flex-1"></div>
+                                </div>
+                                <div id="extra-packaging-levels-container"></div>
+                            </div>
+
+                            <!-- 4. Product Market Details -->
+                            <div class="form-section-panel mt-3">
+                                <h4>4. Product Market Details</h4>
+                                <div class="form-row">
+                                    <div class="form-group flex-1">
+                                        <label for="prod-regulatory">Product Market <span class="required-star">*</span></label>
+                                        <select id="prod-regulatory" onchange="window.toggleAuthorityPanels ? window.toggleAuthorityPanels(this.value) : null">
+                                            <option value="" disabled selected>-- Select Product Market --</option>
+                                            <option value="DSCSA">USDSA</option>
+                                            <option value="EUFMD">EU FMD</option>
+                                            <option value="RUSSIA">RUSSIA</option>
+                                            <option value="DGFT">DGFT</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <!-- Sub-panel: EU FMD -->
+                                <div class="market-subpanel mt-3 hidden" id="panel-eufmd">
+                                    <div class="market-subpanel-header">When Product Market is EU FMD</div>
+                                    <div class="market-subpanel-body">
+                                        <div class="form-row">
+                                            <div class="form-group flex-1">
+                                                <label for="prod-countrycode-type">Country Drug Code Type <span class="required-star">*</span></label>
+                                                <select id="prod-countrycode-type">
+                                                    <option value="" disabled selected>-- Select Country Code Type --</option>
+                                                    <option value="PPN">PPN (Germany)</option>
+                                                    <option value="CIP">CIP (France)</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group flex-1">
+                                                <label for="prod-countrycode">Country Drug Code <span class="required-star">*</span></label>
+                                                <input type="text" id="prod-countrycode" placeholder="National Code" autocomplete="off">
+                                            </div>
                                         </div>
                                     </div>
+                                </div>
+
+                                <!-- Sub-panel: Material / NHRN (EU FMD, RUSSIA, DGFT) -->
+                                <div class="market-subpanel mt-3" id="panel-material-nhrn">
+                                    <div class="market-subpanel-header" id="panel-material-nhrn-title">Market Material &amp; National Registry Identifiers</div>
+                                    <div class="market-subpanel-body">
+                                        <div class="form-row">
+                                            <div class="form-group flex-1">
+                                                <label for="prod-materialnumber">Internal Material Number</label>
+                                                <input type="text" id="prod-materialnumber" placeholder="MAT-10293" autocomplete="off">
+                                            </div>
+                                            <div class="form-group flex-1">
+                                                <label for="prod-nnhrn">NNHRN</label>
+                                                <input type="text" id="prod-nnhrn" placeholder="National Registry Number" autocomplete="off">
+                                            </div>
+                                            <div class="form-group flex-1">
+                                                <label for="prod-nhrnai-type">NHRN AI Type</label>
+                                                <select id="prod-nhrnai-type">
+                                                    <option value="" disabled selected>-- Select AI Type --</option>
+                                                    <option value="AI-710">AI-710</option>
+                                                    <option value="AI-711">AI-711</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Sub-panel: USDSA -->
+                                <div class="market-subpanel mt-3 hidden" id="panel-dscsa">
+                                    <div class="market-subpanel-header">When Product Market is USDSA</div>
+                                    <div class="market-subpanel-body">
+                                        <div class="form-row">
+                                            <div class="form-group flex-1">
+                                                <label for="prod-ndc">NDC <span class="required-star">*</span></label>
+                                                <input type="text" id="prod-ndc" placeholder="3-4-2 NDC format" autocomplete="off">
+                                            </div>
+                                            <div class="form-group flex-1">
+                                                <label for="prod-ndctype">NDC Type <span class="required-star">*</span></label>
+                                                <select id="prod-ndctype">
+                                                    <option value="" disabled selected>-- Select NDCType --</option>
+                                                    <option value="10-digit">10 Digit NDC</option>
+                                                    <option value="11-digit">11 Digit NDC</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Shared Market ITEM Code mapping -->
+                                <div class="market-subpanel mt-3">
+                                    <div class="market-subpanel-header">Market Item Coding</div>
+                                    <div class="market-subpanel-body">
+                                        <div class="form-row">
+                                            <div class="form-group flex-1">
+                                                <label for="prod-itemcode-type">ITEM Code Type <span class="required-star">*</span></label>
+                                                <select id="prod-itemcode-type">
+                                                    <option value="" disabled selected>-- Select ITEM Code Type --</option>
+                                                    <option value="GTIN">GTIN</option>
+                                                    <option value="NTIN">NTIN</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group flex-1">
+                                                <label for="prod-itemcode">Item Code <span class="required-star">*</span></label>
+                                                <input type="text" id="prod-itemcode" placeholder="Item Code string" required autocomplete="off">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 5. Media & Activation Status -->
+                            <div class="form-section-panel mt-3">
+                                <h4>5. Media &amp; Activation Details</h4>
+                                <div class="form-row">
+                                    <div class="form-group flex-1">
+                                        <label for="prod-image">Product Image (Max 3KB) <span class="required-star">*</span></label>
+                                        <input type="file" id="prod-image" accept="image/*">
+                                        <div class="img-preview-container mt-2">
+                                            <img id="prod-img-preview" src="" alt="No Image Selected" class="hidden">
+                                            <span id="prod-img-size-info" class="hint"></span>
+                                        </div>
+                                    </div>
+                                    <div class="form-group flex-1">
+                                        <label>Activate Product <span class="required-star">*</span></label>
+                                        <div class="radio-group master-radio-group">
+                                            <label class="master-radio-option"><input type="radio" name="prod-active" value="true" checked><span>Yes</span></label>
+                                            <label class="master-radio-option"><input type="radio" name="prod-active" value="false"><span>No</span></label>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="form-row mt-2">
                                     <div class="form-group flex-1">
                                         <label for="prod-add1">Additional field 1</label>
                                         <input type="text" id="prod-add1" placeholder="Custom Data 1" autocomplete="off">
@@ -576,8 +669,9 @@
                                 </select>
                                 <select id="filt-prod-reg">
                                     <option value="">-- Select Regulatory --</option>
-                                    <option value="DSCSA">DSCSA</option>
-                                    <option value="EUFMD">EUFMD</option>
+                                    <option value="DSCSA">USDSA (DSCSA)</option>
+                                    <option value="EUFMD">EU FMD</option>
+                                    <option value="RUSSIA">RUSSIA</option>
                                     <option value="DGFT">DGFT</option>
                                 </select>
                                 <input type="text" id="filt-prod-search" placeholder="Search product code/name...">
@@ -2773,6 +2867,6 @@
         }
     };
     </script>
-    <script src="/static/app.js?v=20261231_02"></script>
+    <script src="/static/app.js?v=20270102_02"></script>
 </body>
 </html>

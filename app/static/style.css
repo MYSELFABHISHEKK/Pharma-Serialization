@@ -3545,6 +3545,87 @@ select:focus {
     font-weight: 600;
 }
 
+/* ==========================================================================
+   ADD PRODUCT SECTIONS: PACKAGING HEADER ACTION & MARKET SUB-PANELS
+   ========================================================================== */
+.prod-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 7px;
+    margin-bottom: 12px;
+}
+
+.prod-panel-header h4 {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+.btn-add-level-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1.5px solid #1d4ed8;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 1.15rem;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-add-level-icon:hover {
+    background: #1d4ed8;
+    color: #ffffff;
+}
+
+.extra-packaging-card {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+}
+
+.extra-packaging-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #0f294a;
+}
+
+.market-subpanel {
+    border: 1px solid #dbe5f0;
+    border-radius: 8px;
+    background: #ffffff;
+    overflow: hidden;
+}
+
+.market-subpanel-header {
+    padding: 8px 14px;
+    background: #eef4fb;
+    border-bottom: 1px solid #dbe5f0;
+    font-size: 0.81rem;
+    font-weight: 700;
+    color: #0f294a;
+    letter-spacing: -0.01em;
+}
+
+.market-subpanel-body {
+    padding: 12px 14px;
+}
+
 .manage-master-header {
     display: flex;
     flex-direction: row;

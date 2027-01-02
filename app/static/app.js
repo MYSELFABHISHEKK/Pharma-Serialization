@@ -3111,6 +3111,53 @@ window.editProduct = function(productId) {
     toggleAuthorityPanels(product.regulatory_authority);
     updateProductMasterContext();
 
+    // Populate Product Packaging Details from GTIN Store (when linked) + Product profile
+    const linkedGtins = (registeredGtins || []).filter(g => g.product_id === product.product_id);
+    const primaryGtinRec = linkedGtins.find(g => (g.gtin || "") === (product.gtin || "")) || linkedGtins[0] || null;
+    const pkgCatEl = document.getElementById("prod-pkg-category");
+    if (pkgCatEl) pkgCatEl.value = (primaryGtinRec && (primaryGtinRec.packaging_category || primaryGtinRec.packaging_level)) || "Primary";
+    const codeLenEl = document.getElementById("prod-codelen");
+    if (codeLenEl) codeLenEl.value = (primaryGtinRec && primaryGtinRec.code_length) || (product.profile && product.profile.length) || 20;
+    const bankLimitEl = document.getElementById("prod-codebank-limit");
+    if (bankLimitEl) bankLimitEl.value = (primaryGtinRec && primaryGtinRec.limit) || "";
+    const caseQtyEl = document.getElementById("prod-caseqty");
+    if (caseQtyEl) caseQtyEl.value = (primaryGtinRec && primaryGtinRec.case_quantity !== null && primaryGtinRec.case_quantity !== undefined) ? primaryGtinRec.case_quantity : "";
+
+    const pkgSizeEl = document.getElementById("prod-pkgsize");
+    const pkgSizeCustomEl = document.getElementById("prod-pkgsize-custom");
+    if (pkgSizeEl) {
+        const sizeVal = (primaryGtinRec && primaryGtinRec.packing_size) || "";
+        const hasOpt = Array.from(pkgSizeEl.options).some(o => o.value === sizeVal);
+        if (!sizeVal) {
+            pkgSizeEl.value = "";
+            if (pkgSizeCustomEl) { pkgSizeCustomEl.value = ""; pkgSizeCustomEl.classList.add("hidden"); }
+        } else if (hasOpt) {
+            pkgSizeEl.value = sizeVal;
+            if (pkgSizeCustomEl) { pkgSizeCustomEl.value = ""; pkgSizeCustomEl.classList.add("hidden"); }
+        } else {
+            pkgSizeEl.value = "__CUSTOM__";
+            if (pkgSizeCustomEl) { pkgSizeCustomEl.value = sizeVal; pkgSizeCustomEl.classList.remove("hidden"); }
+        }
+    }
+
+    const extraContainer = document.getElementById("extra-packaging-levels-container");
+    if (extraContainer) {
+        extraContainer.innerHTML = "";
+        linkedGtins.filter(g => primaryGtinRec && g.id !== primaryGtinRec.id).forEach(extraG => {
+            if (typeof window.addExtraPackagingRow === "function") {
+                window.addExtraPackagingRow({
+                    category: extraG.packaging_category || extraG.packaging_level,
+                    gtin: extraG.gtin,
+                    codeLength: extraG.code_length,
+                    codeProvider: product.code_provider || "Internal",
+                    limit: extraG.limit,
+                    caseQty: extraG.case_quantity,
+                    packSize: extraG.packing_size
+                });
+            }
+        });
+    }
+
     switchView("view-product-add");
 };
 
@@ -3311,6 +3358,13 @@ function resetProductForm() {
     }
     syncManufacturerSelect(document.getElementById("prod-manufacturer"), "", { activeOnly: true });
     syncPlantSelect(document.getElementById("prod-plant"), "", "", { activeOnly: true, showAllWhenNoMfg: true });
+    const codeLenEl = document.getElementById("prod-codelen");
+    if (codeLenEl) codeLenEl.value = 20;
+    const pkgSizeCustomEl = document.getElementById("prod-pkgsize-custom");
+    if (pkgSizeCustomEl) { pkgSizeCustomEl.value = ""; pkgSizeCustomEl.classList.add("hidden"); }
+    const extraContainer = document.getElementById("extra-packaging-levels-container");
+    if (extraContainer) extraContainer.innerHTML = "";
+    toggleAuthorityPanels("");
     updateProductMasterContext();
 }
 
@@ -3671,6 +3725,7 @@ function toggleAuthorityPanels(authority) {
     const dscsaPanel = document.getElementById("panel-dscsa");
     const eufmdPanel = document.getElementById("panel-eufmd");
     const nhrnPanel = document.getElementById("panel-material-nhrn");
+    const nhrnTitle = document.getElementById("panel-material-nhrn-title");
 
     if (dscsaPanel) {
         dscsaPanel.classList.add("hidden");
@@ -3684,7 +3739,7 @@ function toggleAuthorityPanels(authority) {
     if (authority === "DSCSA") {
         if (dscsaPanel) {
             dscsaPanel.classList.remove("hidden");
-            dscsaPanel.style.setProperty("display", "flex", "important");
+            dscsaPanel.style.setProperty("display", "block", "important");
         }
         if (nhrnPanel) {
             nhrnPanel.classList.add("hidden");
@@ -3693,15 +3748,75 @@ function toggleAuthorityPanels(authority) {
     } else {
         if (authority === "EUFMD" && eufmdPanel) {
             eufmdPanel.classList.remove("hidden");
-            eufmdPanel.style.setProperty("display", "flex", "important");
+            eufmdPanel.style.setProperty("display", "block", "important");
         }
         if (nhrnPanel) {
             nhrnPanel.classList.remove("hidden");
             nhrnPanel.style.removeProperty("display");
         }
+        if (nhrnTitle) {
+            if (authority === "EUFMD") {
+                nhrnTitle.textContent = "When Product Market is EU FMD — Material & NHRN Details";
+            } else if (authority === "RUSSIA") {
+                nhrnTitle.textContent = "When Product Market is RUSSIA — Material & NHRN Details";
+            } else if (authority === "DGFT") {
+                nhrnTitle.textContent = "When Product Market is DGFT — Material & NHRN Details";
+            } else {
+                nhrnTitle.textContent = "Market Material & National Registry Identifiers";
+            }
+        }
     }
 }
 window.toggleAuthorityPanels = toggleAuthorityPanels;
+
+window.addExtraPackagingRow = function(preset = {}) {
+    const container = document.getElementById("extra-packaging-levels-container");
+    if (!container) return;
+    const rowIdx = container.children.length + 1;
+    const card = document.createElement("div");
+    card.className = "extra-packaging-card";
+    card.innerHTML = `
+        <div class="extra-packaging-card-head">
+            <span>Additional Packaging Level #${rowIdx}</span>
+            <button type="button" class="btn secondary-btn btn-sm" onclick="this.closest('.extra-packaging-card').remove()">Remove</button>
+        </div>
+        <div class="form-row">
+            <div class="form-group flex-1">
+                <label>Packaging Category *</label>
+                <select class="extra-pkg-category">
+                    <option value="Primary" ${preset.category === "Primary" ? "selected" : ""}>Primary</option>
+                    <option value="Secondary" ${!preset.category || preset.category === "Secondary" ? "selected" : ""}>Secondary</option>
+                    <option value="Inner" ${preset.category === "Inner" ? "selected" : ""}>Inner</option>
+                    <option value="Tertiary" ${preset.category === "Tertiary" ? "selected" : ""}>Tertiary</option>
+                    <option value="Case GTIN" ${preset.category === "Case GTIN" ? "selected" : ""}>Case GTIN</option>
+                </select>
+            </div>
+            <div class="form-group flex-1">
+                <label>GTIN *</label>
+                <input type="text" class="extra-pkg-gtin" maxlength="14" placeholder="Enter 14-digit GTIN" value="${escapeHtml(preset.gtin || "")}">
+            </div>
+            <div class="form-group flex-1">
+                <label>Code Length *</label>
+                <input type="number" class="extra-pkg-codelen" min="4" max="30" value="${escapeHtml(String(preset.codeLength || 20))}">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group flex-1">
+                <label>Code Bank Limit *</label>
+                <input type="number" class="extra-pkg-limit" min="1" placeholder="10000" value="${escapeHtml(String(preset.limit || 10000))}">
+            </div>
+            <div class="form-group flex-1">
+                <label>Case Quantity *</label>
+                <input type="number" class="extra-pkg-caseqty" min="0" placeholder="50" value="${preset.caseQty !== undefined && preset.caseQty !== null ? escapeHtml(String(preset.caseQty)) : ""}">
+            </div>
+            <div class="form-group flex-1">
+                <label>Packaging Size *</label>
+                <input type="text" class="extra-pkg-size" placeholder="e.g. Shipper 50 Packs" value="${escapeHtml(preset.packSize || "")}">
+            </div>
+        </div>
+    `;
+    container.appendChild(card);
+};
 
 // ----------------- Form Handlers & Event Listeners -----------------
 function setupEventListeners() {
@@ -3773,6 +3888,24 @@ function setupEventListeners() {
             activeOnly: true,
             showAllWhenNoMfg: true
         });
+    });
+
+    // Product setup Packaging Details helpers
+    safeAddListener("btn-add-extra-packaging", "click", () => {
+        if (typeof window.addExtraPackagingRow === "function") {
+            window.addExtraPackagingRow();
+        }
+    });
+    safeAddListener("prod-pkgsize", "change", (e) => {
+        const customInput = document.getElementById("prod-pkgsize-custom");
+        if (!customInput) return;
+        if (e.target.value === "__CUSTOM__") {
+            customInput.classList.remove("hidden");
+            customInput.focus();
+        } else {
+            customInput.value = "";
+            customInput.classList.add("hidden");
+        }
     });
 
     // Product setup authority changer
@@ -3968,6 +4101,13 @@ async function handleProductSaveSubmit(e) {
     const productId = getVal("prod-id").toUpperCase();
     const name = getVal("prod-name");
     const gtin = getVal("prod-gtin");
+    const pkgCategory = getVal("prod-pkg-category") || "Primary";
+    const codeLenRaw = parseInt(getVal("prod-codelen") || "20", 10);
+    const codeLength = (!Number.isNaN(codeLenRaw) && codeLenRaw >= 4 && codeLenRaw <= 30) ? codeLenRaw : 20;
+    const bankLimitRaw = getVal("prod-codebank-limit");
+    const caseQtyRaw = getVal("prod-caseqty");
+    const pkgSizeSelect = getVal("prod-pkgsize");
+    const pkgSize = pkgSizeSelect === "__CUSTOM__" ? getVal("prod-pkgsize-custom") : pkgSizeSelect;
     const itemCodeType = getVal("prod-itemcode-type");
     const itemCode = getVal("prod-itemcode");
 
@@ -3977,7 +4117,10 @@ async function handleProductSaveSubmit(e) {
     if (!marketingLevel) return alert("Please Select Marketing Level.");
     if (!productId) return alert("Please enter product code");
     if (!name) return alert("Please enter Product Name.");
-    
+    if (!gtin || !/^\d{14}$/.test(gtin)) return alert("Please enter a valid 14-digit GTIN.");
+    if (!codeProvider) return alert("Please select Code Provider.");
+    if (!regulatory) return alert("Please select Product Market.");
+
     if (regulatory === "DSCSA") {
         const ndc = getVal("prod-ndc");
         const ndcType = getVal("prod-ndctype");
@@ -3987,7 +4130,6 @@ async function handleProductSaveSubmit(e) {
         const countryType = getVal("prod-countrycode-type");
         const countryCode = getVal("prod-countrycode");
         if (!countryType || !countryCode) return alert("Please enter Country Drug Code");
-        if (!countryType) return alert("Please enter Internal Material Number");
     }
 
     if (!itemCodeType) return alert("Please select Item Code Type");
@@ -4004,7 +4146,7 @@ async function handleProductSaveSubmit(e) {
         gtin: gtin,
         status: "ACTIVE",
         profile: {
-            length: 20,
+            length: codeLength,
             alphabet: "23456789ABCDEFGHJKMNPQRSTVWXYZ",
             require_alpha: true,
             require_numeric: true,
@@ -4059,9 +4201,81 @@ async function handleProductSaveSubmit(e) {
 
         const data = await res.json();
         if (res.ok) {
+            // Sync primary & additional packaging details into GTIN Store if configured
+            const pkgEntries = [];
+            if (pkgSize && bankLimitRaw) {
+                const limitNum = parseInt(bankLimitRaw, 10);
+                const caseNum = caseQtyRaw !== "" ? parseInt(caseQtyRaw, 10) : (pkgCategory === "Primary" ? 1 : 0);
+                if (limitNum > 0) {
+                    pkgEntries.push({
+                        manufacturer,
+                        plant,
+                        packaging_level: pkgCategory,
+                        product_id: data.product_id,
+                        product_code: data.product_id,
+                        packing_size: pkgSize,
+                        gtin: gtin,
+                        enable_gtin: isActive,
+                        case_quantity: Number.isNaN(caseNum) ? null : caseNum,
+                        limit: limitNum,
+                        code_length: codeLength,
+                        serial_no_type: (pkgCategory === "Tertiary" || pkgCategory === "Case GTIN") ? "SSCC" : "SGTIN",
+                        packaging_category: pkgCategory
+                    });
+                }
+            }
+            document.querySelectorAll("#extra-packaging-levels-container .extra-packaging-card").forEach(card => {
+                const exCat = card.querySelector(".extra-pkg-category")?.value || "Secondary";
+                const exGtin = (card.querySelector(".extra-pkg-gtin")?.value || "").trim();
+                const exLen = parseInt(card.querySelector(".extra-pkg-codelen")?.value || "20", 10) || 20;
+                const exLimit = parseInt(card.querySelector(".extra-pkg-limit")?.value || "10000", 10) || 10000;
+                const exCaseRaw = card.querySelector(".extra-pkg-caseqty")?.value;
+                const exCase = exCaseRaw !== "" && exCaseRaw !== undefined ? parseInt(exCaseRaw, 10) : null;
+                const exSize = (card.querySelector(".extra-pkg-size")?.value || "").trim() || "Standard Pack";
+                if (/^\d{14}$/.test(exGtin)) {
+                    pkgEntries.push({
+                        manufacturer,
+                        plant,
+                        packaging_level: exCat,
+                        product_id: data.product_id,
+                        product_code: data.product_id,
+                        packing_size: exSize,
+                        gtin: exGtin,
+                        enable_gtin: isActive,
+                        case_quantity: exCase,
+                        limit: exLimit,
+                        code_length: exLen,
+                        serial_no_type: (exCat === "Tertiary" || exCat === "Case GTIN") ? "SSCC" : "SGTIN",
+                        packaging_category: exCat
+                    });
+                }
+            });
+
+            for (const gPayload of pkgEntries) {
+                try {
+                    const existingG = (registeredGtins || []).find(g => g.gtin === gPayload.gtin);
+                    if (existingG) {
+                        await fetch(`/api/v1/gtin-store/${existingG.id}`, {
+                            method: "PUT",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify(gPayload)
+                        });
+                    } else {
+                        await fetch("/api/v1/gtin-store", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify(gPayload)
+                        });
+                    }
+                } catch (gtinSyncErr) {
+                    console.warn("GTIN Store sync warning:", gtinSyncErr);
+                }
+            }
+
             msg.textContent = `Product saved successfully: ${data.product_id}`;
             msg.className = "form-message success";
             loadProducts();
+            loadGtins();
             loadAuditLogs();
             setTimeout(() => {
                 switchView("view-product-list");
