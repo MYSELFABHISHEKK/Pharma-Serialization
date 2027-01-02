@@ -569,3 +569,27 @@ class UserSession(Base):
     expires_at = Column(String, nullable=False)
     is_revoked = Column(Boolean, default=False)
 
+class Manufacturer(Base):
+    __tablename__ = "manufacturers"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    manufacturer_id = Column(String(64), unique=True, index=True, nullable=False)
+    name = Column(String(150), unique=True, index=True, nullable=False)
+    company_prefix = Column(String(20), nullable=False)
+    is_active = Column(Boolean, default=True, nullable=False)
+    created_at = Column(String, nullable=False)
+    updated_at = Column(String, nullable=True)
+
+class Plant(Base):
+    __tablename__ = "plants"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    plant_id = Column(String(64), unique=True, index=True, nullable=False)
+    plant_name = Column(String(150), nullable=True)
+    manufacturer_id = Column(String(64), ForeignKey("manufacturers.manufacturer_id"), nullable=False, index=True)
+    manufacturer_name = Column(String(150), nullable=False, index=True)
+    address = Column(Text, nullable=False)
+    is_active = Column(Boolean, default=True, nullable=False)
+    created_at = Column(String, nullable=False)
+    updated_at = Column(String, nullable=True)
+

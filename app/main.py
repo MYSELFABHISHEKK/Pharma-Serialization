@@ -206,6 +206,10 @@ async def lifespan(app: FastAPI):
         # Seed default users if none exist
         from app.services.auth_service import AuthService
         AuthService.seed_default_users(db)
+
+        # Seed default & existing manufacturers/plants if master tables are empty
+        from app.repositories.master_repository import MasterRepository
+        MasterRepository.seed_defaults(db)
     finally:
         db.close()
     logger.info("Database tables initialized.")

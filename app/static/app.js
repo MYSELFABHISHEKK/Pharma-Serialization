@@ -4,12 +4,20 @@ let registeredProducts = [];
 let registeredGtins = [];
 let registeredLines = [];
 let registeredBatches = [];
+let registeredManufacturers = [];
+let registeredPlants = [];
 window.registeredLines = registeredLines;
 window.registeredBatches = registeredBatches;
+window.registeredManufacturers = registeredManufacturers;
+window.registeredPlants = registeredPlants;
 let currentProductFormMode = "ADD"; // "ADD" or "EDIT"
 let currentProductFormId = "";
 let currentGtinFormMode = "ADD"; // "ADD" or "EDIT"
 let currentGtinFormId = "";
+let currentMfgFormMode = "ADD"; // "ADD" or "EDIT"
+let currentMfgFormId = "";
+let currentPlantFormMode = "ADD"; // "ADD" or "EDIT"
+let currentPlantFormId = "";
 
 // Image base64 caching
 let productBase64Image = "";
@@ -229,15 +237,20 @@ function filterNavigationByPermissions() {
     const adminDropdown = document.getElementById("nav-dropdown-admin");
     const canUserMgmt = hasPermission("user_management", "view");
     const canRoles = hasPermission("roles", "view");
+    const canMasterData = canUserMgmt || hasPermission("products", "create");
     const canImportSn = hasPermission("code_pool", "import");
     const canAddIo = hasPermission("lines", "view");
     if (adminDropdown) {
-        adminDropdown.style.display = (canUserMgmt || canRoles || canImportSn || canAddIo) ? "" : "none";
+        adminDropdown.style.display = (canUserMgmt || canRoles || canMasterData || canImportSn || canAddIo) ? "" : "none";
     }
     const adminTab = document.getElementById("nav-btn-users");
     if (adminTab) adminTab.style.display = canUserMgmt ? "" : "none";
     const rolesTab = document.getElementById("nav-btn-roles");
     if (rolesTab) rolesTab.style.display = canRoles ? "" : "none";
+    const subAddMfg = document.getElementById("sub-add-manufacturer");
+    if (subAddMfg) subAddMfg.style.display = canMasterData ? "" : "none";
+    const subAddPlant = document.getElementById("sub-add-plant");
+    if (subAddPlant) subAddPlant.style.display = canMasterData ? "" : "none";
     const subAddIo = document.getElementById("sub-add-io");
     if (subAddIo) subAddIo.style.display = canAddIo ? "" : "none";
 }
@@ -478,6 +491,7 @@ async function handleLoginSubmit(e) {
             setAuthSession(data.access_token || data.token, userObj, rememberMe);
             hideAuthOverlay();
             updateAuthUI();
+            loadAllData();
 
             if (pInput) pInput.value = "";
 
@@ -1867,11 +1881,562 @@ function convertMfgDisplayToDateInput(val) {
 }
 
 function loadAllData() {
+    loadMastersData();
     loadProducts();
     loadGtins();
     loadBatches();
     loadAuditLogs();
     loadLines();
+}
+
+// ==========================================================================
+// MASTER DATA: MANUFACTURER & PLANT CONTEXT MANAGEMENT
+// ==========================================================================
+async function loadMastersData() {
+    if (!isAuthenticated()) return;
+    try {
+        const [mfgRes, plantRes] = await Promise.all([
+            fetch("/api/v1/manufacturers"),
+            fetch("/api/v1/plants")
+        ]);
+        if (mfgRes.ok) {
+            registeredManufacturers = await mfgRes.json();
+            window.registeredManufacturers = registeredManufacturers;
+            renderManufacturersTable();
+        }
+        if (plantRes.ok) {
+            registeredPlants = await plantRes.json();
+            window.registeredPlants = registeredPlants;
+            renderPlantsTable();
+        }
+        populateMasterContextDropdowns();
+    } catch (e) {
+        console.error("Failed to load Manufacturer & Plant master data:", e);
+    }
+}
+
+function findManufacturerRecord(val) {
+    if (!val) return null;
+    const target = String(val).trim().toLowerCase();
+    return registeredManufacturers.find(
+        m => m.name.toLowerCase() === target || m.manufacturer_id.toLowerCase() === target
+    ) || null;
+}
+
+function syncManufacturerSelect(selectEl, selectedVal = "", opts = {}) {
+    if (!selectEl) return;
+    const {
+        activeOnly = true,
+        placeholder = "-- Select Manufacturer --",
+        disablePlaceholder = true,
+        valueKey = "name"
+    } = opts;
+
+    const currentVal = selectedVal !== undefined && selectedVal !== null ? String(selectedVal) : (selectEl.value || "");
+    selectEl.innerHTML = "";
+
+    const defOpt = document.createElement("option");
+    defOpt.value = "";
+    defOpt.textContent = placeholder;
+    if (disablePlaceholder) defOpt.disabled = true;
+    defOpt.selected = !currentVal;
+    selectEl.appendChild(defOpt);
+
+    const list = registeredManufacturers.filter(m => !activeOnly || m.is_active);
+    let matchedCurrent = false;
+
+    list.forEach(m => {
+        const opt = document.createElement("option");
+        const val = valueKey === "manufacturer_id" ? m.manufacturer_id : m.name;
+        opt.value = val;
+        opt.textContent = valueKey === "manufacturer_id" ? `${m.name} (${m.manufacturer_id})` : m.name;
+        if (currentVal && val.toLowerCase() === currentVal.toLowerCase()) {
+            opt.selected = true;
+            matchedCurrent = true;
+        }
+        selectEl.appendChild(opt);
+    });
+
+    if (currentVal && !matchedCurrent) {
+        const existingMfg = findManufacturerRecord(currentVal);
+        const opt = document.createElement("option");
+        opt.value = existingMfg ? (valueKey === "manufacturer_id" ? existingMfg.manufacturer_id : existingMfg.name) : currentVal;
+        opt.textContent = existingMfg
+            ? `${existingMfg.name}${existingMfg.is_active ? "" : " (Disabled)"}`
+            : `${currentVal} (Legacy)`;
+        opt.selected = true;
+        selectEl.appendChild(opt);
+    }
+
+    if (currentVal) {
+        selectEl.value = currentVal;
+    }
+}
+
+function syncPlantSelect(selectEl, manufacturerVal = "", selectedPlantVal = "", opts = {}) {
+    if (!selectEl) return;
+    const {
+        activeOnly = true,
+        placeholder = "-- Select Plant --",
+        disablePlaceholder = true,
+        showAllWhenNoMfg = false,
+        includeFacilityName = false
+    } = opts;
+
+    const currentPlant = selectedPlantVal !== undefined && selectedPlantVal !== null ? String(selectedPlantVal) : (selectEl.value || "");
+    const mfgRec = findManufacturerRecord(manufacturerVal);
+    selectEl.innerHTML = "";
+
+    const defOpt = document.createElement("option");
+    defOpt.value = "";
+    defOpt.textContent = (!manufacturerVal && !showAllWhenNoMfg)
+        ? "-- Select Manufacturer First --"
+        : placeholder;
+    if (disablePlaceholder) defOpt.disabled = true;
+    defOpt.selected = !currentPlant;
+    selectEl.appendChild(defOpt);
+
+    let list = registeredPlants.filter(p => !activeOnly || p.is_active);
+    if (manufacturerVal) {
+        const mfgLower = String(manufacturerVal).trim().toLowerCase();
+        list = list.filter(p =>
+            (p.manufacturer_name && p.manufacturer_name.toLowerCase() === mfgLower) ||
+            (p.manufacturer_id && p.manufacturer_id.toLowerCase() === mfgLower) ||
+            (mfgRec && p.manufacturer_id === mfgRec.manufacturer_id)
+        );
+    } else if (!showAllWhenNoMfg) {
+        // When no manufacturer is chosen yet on Add forms, still allow selecting any active plant if desired,
+        // or show all active plants so existing workflows remain frictionless.
+        list = registeredPlants.filter(p => !activeOnly || p.is_active);
+    }
+
+    let matchedCurrent = false;
+    list.forEach(p => {
+        const opt = document.createElement("option");
+        opt.value = p.plant_id;
+        opt.textContent = (includeFacilityName && p.plant_name && p.plant_name !== p.plant_id)
+            ? `${p.plant_id} (${p.plant_name})`
+            : p.plant_id;
+        if (currentPlant && p.plant_id.toLowerCase() === currentPlant.toLowerCase()) {
+            opt.selected = true;
+            matchedCurrent = true;
+        }
+        selectEl.appendChild(opt);
+    });
+
+    if (currentPlant && !matchedCurrent) {
+        const existingPlant = registeredPlants.find(p => p.plant_id.toLowerCase() === currentPlant.toLowerCase());
+        const opt = document.createElement("option");
+        opt.value = existingPlant ? existingPlant.plant_id : currentPlant;
+        opt.textContent = existingPlant
+            ? `${existingPlant.plant_id}${existingPlant.is_active ? "" : " (Disabled)"}`
+            : `${currentPlant} (Legacy)`;
+        opt.selected = true;
+        selectEl.appendChild(opt);
+    }
+
+    if (currentPlant) {
+        selectEl.value = currentPlant;
+    }
+}
+
+function updateProductMasterContext() {
+    const mfgEl = document.getElementById("prod-manufacturer");
+    const plantEl = document.getElementById("prod-plant");
+    const gtinEl = document.getElementById("prod-gtin");
+    const codeProvEl = document.getElementById("prod-codeprovider");
+    const mfgHint = document.getElementById("prod-mfg-context-hint");
+    const plantHint = document.getElementById("prod-plant-context-hint");
+    const gtinHint = document.getElementById("prod-gtin-prefix-hint");
+
+    const mfgVal = mfgEl ? mfgEl.value : "";
+    const plantVal = plantEl ? plantEl.value : "";
+    const mfg = findManufacturerRecord(mfgVal);
+    const plant = registeredPlants.find(p => p.plant_id === plantVal);
+
+    if (mfgHint) {
+        if (mfg) {
+            mfgHint.textContent = `ID: ${mfg.manufacturer_id} • GS1 Company Prefix: ${mfg.company_prefix}`;
+            mfgHint.classList.remove("hidden");
+        } else {
+            mfgHint.textContent = "";
+            mfgHint.classList.add("hidden");
+        }
+    }
+
+    if (plantHint) {
+        if (plant) {
+            plantHint.textContent = `${plant.plant_name ? plant.plant_name + " — " : ""}${plant.address}`;
+            plantHint.classList.remove("hidden");
+        } else {
+            plantHint.textContent = "";
+            plantHint.classList.add("hidden");
+        }
+    }
+
+    if (gtinHint) {
+        const prov = codeProvEl ? codeProvEl.value : "";
+        const gtinVal = gtinEl ? gtinEl.value.trim() : "";
+        gtinHint.classList.remove("is-warning");
+        if (mfg && mfg.company_prefix && (!prov || prov === "GS1")) {
+            const pfx = mfg.company_prefix;
+            if (!gtinVal) {
+                gtinHint.textContent = `Active GS1 Company Prefix for ${mfg.name}: ${pfx}`;
+                gtinHint.classList.remove("hidden");
+            } else if (gtinVal.startsWith(pfx) || (gtinVal.length >= pfx.length + 1 && gtinVal.slice(1).startsWith(pfx))) {
+                gtinHint.textContent = `✓ Matches ${mfg.name} GS1 Company Prefix (${pfx}).`;
+                gtinHint.classList.remove("hidden");
+            } else {
+                gtinHint.textContent = `Note: ${mfg.name} GS1 Company Prefix is ${pfx} (verify GTIN prefix alignment).`;
+                gtinHint.classList.add("is-warning");
+                gtinHint.classList.remove("hidden");
+            }
+        } else {
+            gtinHint.textContent = "";
+            gtinHint.classList.add("hidden");
+        }
+    }
+}
+
+function populateMasterContextDropdowns() {
+    // 1. Add Plant form Manufacturer selector (only Enabled Manufacturers by default)
+    syncManufacturerSelect(document.getElementById("plant-mfg-select"), document.getElementById("plant-mfg-select")?.value, {
+        activeOnly: currentPlantFormMode !== "EDIT",
+        valueKey: "manufacturer_id"
+    });
+
+    // 2. Product Add/Edit Manufacturer & contextual Plant
+    const prodMfgEl = document.getElementById("prod-manufacturer");
+    const prodPlantEl = document.getElementById("prod-plant");
+    const prodMfgVal = prodMfgEl ? prodMfgEl.value : "";
+    syncManufacturerSelect(prodMfgEl, prodMfgVal, { activeOnly: currentProductFormMode !== "EDIT" });
+    syncPlantSelect(prodPlantEl, prodMfgEl ? prodMfgEl.value : "", prodPlantEl ? prodPlantEl.value : "", {
+        activeOnly: currentProductFormMode !== "EDIT",
+        showAllWhenNoMfg: true
+    });
+    updateProductMasterContext();
+
+    // 3. Manage Product Filters (all registered so historical records remain filterable)
+    const filtProdMfg = document.getElementById("filt-prod-mfg");
+    const filtProdPlant = document.getElementById("filt-prod-plant");
+    syncManufacturerSelect(filtProdMfg, filtProdMfg ? filtProdMfg.value : "", {
+        activeOnly: false,
+        placeholder: "-- Select Manufacturer --",
+        disablePlaceholder: false
+    });
+    syncPlantSelect(filtProdPlant, filtProdMfg ? filtProdMfg.value : "", filtProdPlant ? filtProdPlant.value : "", {
+        activeOnly: false,
+        placeholder: "-- Select Plant --",
+        disablePlaceholder: false,
+        showAllWhenNoMfg: true
+    });
+
+    // 4. Add GTIN Manufacturer & contextual Plant
+    const gtinMfgEl = document.getElementById("gtin-manufacturer");
+    const gtinPlantEl = document.getElementById("gtin-plant");
+    syncManufacturerSelect(gtinMfgEl, gtinMfgEl ? gtinMfgEl.value : "", { activeOnly: currentGtinFormMode !== "EDIT" });
+    syncPlantSelect(gtinPlantEl, gtinMfgEl ? gtinMfgEl.value : "", gtinPlantEl ? gtinPlantEl.value : "", {
+        activeOnly: currentGtinFormMode !== "EDIT",
+        showAllWhenNoMfg: true
+    });
+
+    // 5. Manage GTIN Filters
+    const filtGtinMfg = document.getElementById("filt-gtin-mfg");
+    const filtGtinPlant = document.getElementById("filt-gtin-plant");
+    syncManufacturerSelect(filtGtinMfg, filtGtinMfg ? filtGtinMfg.value : "", {
+        activeOnly: false,
+        placeholder: "-- Select Manufacturer --",
+        disablePlaceholder: false
+    });
+    syncPlantSelect(filtGtinPlant, filtGtinMfg ? filtGtinMfg.value : "", filtGtinPlant ? filtGtinPlant.value : "", {
+        activeOnly: false,
+        placeholder: "-- Select Plant --",
+        disablePlaceholder: false,
+        showAllWhenNoMfg: true
+    });
+
+    // 6. Add Batch Manufacturer & contextual Plant
+    const batchMfgEl = document.getElementById("batch-manufacturer");
+    const batchPlantEl = document.getElementById("batch-plant");
+    syncManufacturerSelect(batchMfgEl, batchMfgEl ? batchMfgEl.value : "", { activeOnly: true });
+    syncPlantSelect(batchPlantEl, batchMfgEl ? batchMfgEl.value : "", batchPlantEl ? batchPlantEl.value : "", {
+        activeOnly: true,
+        showAllWhenNoMfg: true
+    });
+
+    // 7. Add Line Plant & Provision User Plant
+    syncPlantSelect(document.getElementById("line-plant-input"), "", document.getElementById("line-plant-input")?.value || "TESTPLANT", {
+        activeOnly: true,
+        placeholder: "-- Select Plant --",
+        showAllWhenNoMfg: true
+    });
+    syncPlantSelect(document.getElementById("new-user-plant"), "", document.getElementById("new-user-plant")?.value || "TESTPLANT", {
+        activeOnly: true,
+        placeholder: "-- Select Plant --",
+        showAllWhenNoMfg: true,
+        includeFacilityName: true
+    });
+}
+
+function renderManufacturersTable() {
+    const tbody = document.getElementById("manufacturers-table-body");
+    if (!tbody) return;
+    tbody.innerHTML = "";
+    if (!registeredManufacturers || registeredManufacturers.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted">No manufacturers registered yet.</td></tr>`;
+        return;
+    }
+    registeredManufacturers.forEach(m => {
+        const tr = document.createElement("tr");
+        const statusBadge = m.is_active
+            ? `<span class="badge badge-success">Enabled</span>`
+            : `<span class="badge badge-secondary">Disabled</span>`;
+        tr.innerHTML = `
+            <td>${escapeHtml(m.manufacturer_id)}</td>
+            <td><strong>${escapeHtml(m.name)}</strong></td>
+            <td><code>${escapeHtml(m.company_prefix)}</code></td>
+            <td>${statusBadge}</td>
+            <td><button type="button" class="btn secondary-btn btn-sm" onclick="window.editManufacturer('${escapeHtml(m.manufacturer_id)}')">Edit</button></td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+function renderPlantsTable() {
+    const tbody = document.getElementById("plants-table-body");
+    if (!tbody) return;
+    tbody.innerHTML = "";
+    if (!registeredPlants || registeredPlants.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted">No plants registered yet.</td></tr>`;
+        return;
+    }
+    registeredPlants.forEach(p => {
+        const tr = document.createElement("tr");
+        const statusBadge = p.is_active
+            ? `<span class="badge badge-success">Enabled</span>`
+            : `<span class="badge badge-secondary">Disabled</span>`;
+        tr.innerHTML = `
+            <td>${escapeHtml(p.plant_id)}</td>
+            <td><strong>${escapeHtml(p.plant_name || p.plant_id)}</strong></td>
+            <td>${escapeHtml(p.manufacturer_name)}</td>
+            <td>${escapeHtml(p.address)}</td>
+            <td>${statusBadge}</td>
+            <td><button type="button" class="btn secondary-btn btn-sm" onclick="window.editPlant('${escapeHtml(p.plant_id)}')">Edit</button></td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+function resetManufacturerForm() {
+    currentMfgFormMode = "ADD";
+    currentMfgFormId = "";
+    const title = document.getElementById("mfg-form-title");
+    if (title) title.textContent = "Add Manufacturer";
+    const form = document.getElementById("manufacturer-form");
+    if (form) form.reset();
+    const idInput = document.getElementById("mfg-id-input");
+    if (idInput) {
+        idInput.readOnly = false;
+        idInput.classList.remove("readonly-input");
+    }
+    document.getElementsByName("mfg-status").forEach(r => {
+        r.checked = (r.value === "true");
+        const btn = r.closest(".status-toggle-btn");
+        if (btn) btn.classList.toggle("is-checked", r.checked);
+    });
+    const msg = document.getElementById("mfg-message");
+    if (msg) { msg.textContent = ""; msg.className = "form-message"; }
+}
+
+window.editManufacturer = function(mfgId) {
+    const m = registeredManufacturers.find(x => x.manufacturer_id === mfgId);
+    if (!m) return;
+    currentMfgFormMode = "EDIT";
+    currentMfgFormId = m.manufacturer_id;
+
+    const title = document.getElementById("mfg-form-title");
+    if (title) title.textContent = `Edit Manufacturer: ${m.manufacturer_id}`;
+    const idInput = document.getElementById("mfg-id-input");
+    if (idInput) {
+        idInput.value = m.manufacturer_id;
+        idInput.readOnly = true;
+        idInput.classList.add("readonly-input");
+    }
+    const nameInput = document.getElementById("mfg-name-input");
+    if (nameInput) nameInput.value = m.name;
+    const prefixInput = document.getElementById("mfg-prefix-input");
+    if (prefixInput) prefixInput.value = m.company_prefix;
+
+    document.getElementsByName("mfg-status").forEach(r => {
+        r.checked = (r.value === "true" && m.is_active) || (r.value === "false" && !m.is_active);
+        const btn = r.closest(".status-toggle-btn");
+        if (btn) btn.classList.toggle("is-checked", r.checked);
+    });
+
+    const msg = document.getElementById("mfg-message");
+    if (msg) { msg.textContent = ""; msg.className = "form-message"; }
+    document.getElementById("view-manufacturer")?.scrollIntoView({ behavior: "smooth", block: "start" });
+};
+
+async function handleManufacturerSaveSubmit(e) {
+    e.preventDefault();
+    const manufacturerId = (document.getElementById("mfg-id-input")?.value || "").trim();
+    const name = (document.getElementById("mfg-name-input")?.value || "").trim();
+    const companyPrefix = (document.getElementById("mfg-prefix-input")?.value || "").trim();
+    const statusRadio = document.querySelector('input[name="mfg-status"]:checked');
+    const isActive = statusRadio ? statusRadio.value === "true" : true;
+    const msg = document.getElementById("mfg-message");
+
+    if (!manufacturerId) return alert("Please enter Manufacturer ID.");
+    if (!name) return alert("Please enter Manufacturer Name.");
+    if (!/^\d{4,12}$/.test(companyPrefix)) return alert("Company Prefix must be 4 to 12 numeric digits.");
+
+    if (msg) { msg.textContent = "Saving manufacturer..."; msg.className = "form-message"; }
+
+    try {
+        const isAdd = currentMfgFormMode === "ADD";
+        const url = isAdd ? "/api/v1/manufacturers" : `/api/v1/manufacturers/${encodeURIComponent(currentMfgFormId)}`;
+        const payload = isAdd
+            ? { manufacturer_id: manufacturerId, name, company_prefix: companyPrefix, is_active: isActive }
+            : { name, company_prefix: companyPrefix, is_active: isActive };
+
+        const res = await fetch(url, {
+            method: isAdd ? "POST" : "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+            if (msg) {
+                msg.textContent = `Manufacturer saved successfully: ${data.name} (${data.manufacturer_id})`;
+                msg.className = "form-message success";
+            }
+            resetManufacturerForm();
+            await loadMastersData();
+            loadAuditLogs();
+        } else {
+            if (msg) {
+                msg.textContent = `Error: ${data.detail || "Failed to save manufacturer."}`;
+                msg.className = "form-message error";
+            }
+        }
+    } catch (err) {
+        if (msg) {
+            msg.textContent = `Error: ${err.message || "connection failed."}`;
+            msg.className = "form-message error";
+        }
+    }
+}
+
+function resetPlantForm() {
+    currentPlantFormMode = "ADD";
+    currentPlantFormId = "";
+    const title = document.getElementById("plant-form-title");
+    if (title) title.textContent = "Add Plant";
+    const form = document.getElementById("plant-form");
+    if (form) form.reset();
+    const idInput = document.getElementById("plant-id-input");
+    if (idInput) {
+        idInput.readOnly = false;
+        idInput.classList.remove("readonly-input");
+    }
+    syncManufacturerSelect(document.getElementById("plant-mfg-select"), "", {
+        activeOnly: true,
+        valueKey: "manufacturer_id"
+    });
+    document.getElementsByName("plant-status").forEach(r => {
+        r.checked = (r.value === "true");
+        const btn = r.closest(".status-toggle-btn");
+        if (btn) btn.classList.toggle("is-checked", r.checked);
+    });
+    const msg = document.getElementById("plant-message");
+    if (msg) { msg.textContent = ""; msg.className = "form-message"; }
+}
+
+window.editPlant = function(plantId) {
+    const p = registeredPlants.find(x => x.plant_id === plantId);
+    if (!p) return;
+    currentPlantFormMode = "EDIT";
+    currentPlantFormId = p.plant_id;
+
+    const title = document.getElementById("plant-form-title");
+    if (title) title.textContent = `Edit Plant: ${p.plant_id}`;
+    syncManufacturerSelect(document.getElementById("plant-mfg-select"), p.manufacturer_id, {
+        activeOnly: false,
+        valueKey: "manufacturer_id"
+    });
+
+    const idInput = document.getElementById("plant-id-input");
+    if (idInput) {
+        idInput.value = p.plant_id;
+        idInput.readOnly = true;
+        idInput.classList.add("readonly-input");
+    }
+    const nameInput = document.getElementById("plant-name-input");
+    if (nameInput) nameInput.value = p.plant_name || "";
+    const addrInput = document.getElementById("plant-address-input");
+    if (addrInput) addrInput.value = p.address || "";
+
+    document.getElementsByName("plant-status").forEach(r => {
+        r.checked = (r.value === "true" && p.is_active) || (r.value === "false" && !p.is_active);
+        const btn = r.closest(".status-toggle-btn");
+        if (btn) btn.classList.toggle("is-checked", r.checked);
+    });
+
+    const msg = document.getElementById("plant-message");
+    if (msg) { msg.textContent = ""; msg.className = "form-message"; }
+    document.getElementById("view-plant")?.scrollIntoView({ behavior: "smooth", block: "start" });
+};
+
+async function handlePlantSaveSubmit(e) {
+    e.preventDefault();
+    const manufacturerId = (document.getElementById("plant-mfg-select")?.value || "").trim();
+    const plantId = (document.getElementById("plant-id-input")?.value || "").trim();
+    const plantName = (document.getElementById("plant-name-input")?.value || "").trim();
+    const address = (document.getElementById("plant-address-input")?.value || "").trim();
+    const statusRadio = document.querySelector('input[name="plant-status"]:checked');
+    const isActive = statusRadio ? statusRadio.value === "true" : true;
+    const msg = document.getElementById("plant-message");
+
+    if (!manufacturerId) return alert("Please Select Manufacturer.");
+    if (!plantId) return alert("Please enter Plant ID.");
+    if (!address) return alert("Please enter Plant Address.");
+
+    if (msg) { msg.textContent = "Saving plant..."; msg.className = "form-message"; }
+
+    try {
+        const isAdd = currentPlantFormMode === "ADD";
+        const url = isAdd ? "/api/v1/plants" : `/api/v1/plants/${encodeURIComponent(currentPlantFormId)}`;
+        const payload = isAdd
+            ? { manufacturer_id: manufacturerId, plant_id: plantId, plant_name: plantName || null, address, is_active: isActive }
+            : { manufacturer_id: manufacturerId, plant_name: plantName || null, address, is_active: isActive };
+
+        const res = await fetch(url, {
+            method: isAdd ? "POST" : "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+            if (msg) {
+                msg.textContent = `Plant saved successfully: ${data.plant_id} (${data.manufacturer_name})`;
+                msg.className = "form-message success";
+            }
+            resetPlantForm();
+            await loadMastersData();
+            loadAuditLogs();
+        } else {
+            if (msg) {
+                msg.textContent = `Error: ${data.detail || "Failed to save plant."}`;
+                msg.className = "form-message error";
+            }
+        }
+    } catch (err) {
+        if (msg) {
+            msg.textContent = `Error: ${err.message || "connection failed."}`;
+            msg.className = "form-message error";
+        }
+    }
 }
 
 async function loadAllCounts() {
@@ -2330,7 +2895,9 @@ const VIEW_MODULE_MAP = {
     "view-sgtin": "sgtin",
     "view-audit-logs": "audit_logs",
     "view-users": "user_management",
-    "view-roles": "roles"
+    "view-roles": "roles",
+    "view-manufacturer": "user_management",
+    "view-plant": "user_management"
 };
 
 function switchView(viewId) {
@@ -2402,18 +2969,43 @@ function switchView(viewId) {
         window.loadBatchSummaryReport();
     } else if (viewId === "view-report-detail") {
         setupBatchReportDetailView();
+    } else if (viewId === "view-product-add") {
+        if (!registeredManufacturers.length || !registeredPlants.length) {
+            loadMastersData();
+        } else {
+            populateMasterContextDropdowns();
+        }
     } else if (viewId === "view-product-list") {
+        loadMastersData();
         loadProducts();
+    } else if (viewId === "view-gtin-add") {
+        if (!registeredManufacturers.length || !registeredPlants.length) {
+            loadMastersData();
+        } else {
+            populateMasterContextDropdowns();
+        }
     } else if (viewId === "view-gtin-list") {
+        loadMastersData();
         loadGtins();
+    } else if (viewId === "view-batch-add" || viewId === "view-line-add") {
+        if (!registeredManufacturers.length || !registeredPlants.length) {
+            loadMastersData();
+        } else {
+            populateMasterContextDropdowns();
+        }
     } else if (viewId === "view-batch-list") {
         loadBatches();
     } else if (viewId === "view-audit-logs") {
         loadAuditLogs();
     } else if (viewId === "view-users") {
         loadUsersTable();
+        loadMastersData();
     } else if (viewId === "view-roles") {
         loadRolesView();
+    } else if (viewId === "view-manufacturer") {
+        loadMastersData();
+    } else if (viewId === "view-plant") {
+        loadMastersData();
     }
 }
 
@@ -2447,8 +3039,11 @@ window.editProduct = function(productId) {
     // Fill in values
     document.getElementById("prod-regulatory").value = product.regulatory_authority || "";
     document.getElementById("prod-codeprovider").value = product.code_provider || "";
-    document.getElementById("prod-manufacturer").value = product.manufacturer || "";
-    document.getElementById("prod-plant").value = product.plant || "";
+    syncManufacturerSelect(document.getElementById("prod-manufacturer"), product.manufacturer || "", { activeOnly: false });
+    syncPlantSelect(document.getElementById("prod-plant"), product.manufacturer || "", product.plant || "", {
+        activeOnly: false,
+        showAllWhenNoMfg: true
+    });
     document.getElementById("prod-marketinglevel").value = product.marketing_level || "";
     
     const prodIdInput = document.getElementById("prod-id");
@@ -2514,6 +3109,7 @@ window.editProduct = function(productId) {
 
     // Toggle panels based on authority selection
     toggleAuthorityPanels(product.regulatory_authority);
+    updateProductMasterContext();
 
     switchView("view-product-add");
 };
@@ -2532,10 +3128,13 @@ window.editGtin = function(gtinId) {
     if (titleEl) titleEl.textContent = `Edit GTIN Mappings`;
 
     const mfgEl = document.getElementById("gtin-manufacturer");
-    if (mfgEl) mfgEl.value = gtin.manufacturer || "";
+    syncManufacturerSelect(mfgEl, gtin.manufacturer || "", { activeOnly: false });
 
     const plantEl = document.getElementById("gtin-plant");
-    if (plantEl) plantEl.value = gtin.plant || "";
+    syncPlantSelect(plantEl, gtin.manufacturer || "", gtin.plant || "", {
+        activeOnly: false,
+        showAllWhenNoMfg: true
+    });
 
     const pkgLevelEl = document.getElementById("gtin-pkglevel");
     if (pkgLevelEl) pkgLevelEl.value = gtin.packaging_level || "";
@@ -2616,8 +3215,11 @@ window.editBatch = function(batchId) {
         .then(res => res.json())
         .then(batch => {
             document.getElementById("batch-form-title").textContent = `Edit Batch: ${batch.batch_id}`;
-            document.getElementById("batch-manufacturer").value = batch.manufacturer || "";
-            document.getElementById("batch-plant").value = batch.plant || "";
+            syncManufacturerSelect(document.getElementById("batch-manufacturer"), batch.manufacturer || "", { activeOnly: false });
+            syncPlantSelect(document.getElementById("batch-plant"), batch.manufacturer || "", batch.plant || "", {
+                activeOnly: false,
+                showAllWhenNoMfg: true
+            });
             document.getElementById("batch-pkglevel").value = batch.packaging_level || "";
             
             // Set product input, select (if any), and hidden ID safely
@@ -2707,6 +3309,9 @@ function resetProductForm() {
         nhrnPanel.classList.remove("hidden");
         nhrnPanel.style.removeProperty("display");
     }
+    syncManufacturerSelect(document.getElementById("prod-manufacturer"), "", { activeOnly: true });
+    syncPlantSelect(document.getElementById("prod-plant"), "", "", { activeOnly: true, showAllWhenNoMfg: true });
+    updateProductMasterContext();
 }
 
 function resetGtinForm() {
@@ -2716,6 +3321,8 @@ function resetGtinForm() {
     if (title) title.textContent = "Add GTIN";
     const form = document.getElementById("gtin-form");
     if (form) form.reset();
+    syncManufacturerSelect(document.getElementById("gtin-manufacturer"), "", { activeOnly: true });
+    syncPlantSelect(document.getElementById("gtin-plant"), "", "", { activeOnly: true, showAllWhenNoMfg: true });
     const prodId = document.getElementById("gtin-product-id");
     if (prodId) prodId.value = "";
     const prodInput = document.getElementById("gtin-product-input");
@@ -2746,6 +3353,8 @@ function resetBatchForm() {
         form.dataset.mode = "ADD";
         form.dataset.batchId = "";
     }
+    syncManufacturerSelect(document.getElementById("batch-manufacturer"), "", { activeOnly: true });
+    syncPlantSelect(document.getElementById("batch-plant"), "", "", { activeOnly: true, showAllWhenNoMfg: true });
     const aggBatchRadios = document.getElementsByName("batch-aggregated");
     aggBatchRadios.forEach(radio => {
         radio.checked = (radio.value === "false");
@@ -2829,9 +3438,9 @@ function setupProductDropdownListeners() {
                 const prodIdEl = document.getElementById("batch-product-id");
                 if (prodIdEl) prodIdEl.value = m.product_id;
                 const mfgEl = document.getElementById("batch-manufacturer");
-                if (mfgEl && m.manufacturer) mfgEl.value = m.manufacturer;
+                if (mfgEl && m.manufacturer) syncManufacturerSelect(mfgEl, m.manufacturer, { activeOnly: false });
                 const plantEl = document.getElementById("batch-plant");
-                if (plantEl && m.plant) plantEl.value = m.plant;
+                if (plantEl && m.plant) syncPlantSelect(plantEl, m.manufacturer || "", m.plant, { activeOnly: false, showAllWhenNoMfg: true });
                 updateBatchGtinFromStore();
             } else {
                 const prodIdEl = document.getElementById("gtin-product-id");
@@ -2841,9 +3450,9 @@ function setupProductDropdownListeners() {
                 const gtinEl = document.getElementById("gtin-val");
                 if (gtinEl && m.gtin) gtinEl.value = m.gtin;
                 const mfgEl = document.getElementById("gtin-manufacturer");
-                if (mfgEl && m.manufacturer) mfgEl.value = m.manufacturer;
+                if (mfgEl && m.manufacturer) syncManufacturerSelect(mfgEl, m.manufacturer, { activeOnly: false });
                 const plantEl = document.getElementById("gtin-plant");
-                if (plantEl && m.plant) plantEl.value = m.plant;
+                if (plantEl && m.plant) syncPlantSelect(plantEl, m.manufacturer || "", m.plant, { activeOnly: false, showAllWhenNoMfg: true });
             }
         }
     }
@@ -3096,6 +3705,76 @@ window.toggleAuthorityPanels = toggleAuthorityPanels;
 
 // ----------------- Form Handlers & Event Listeners -----------------
 function setupEventListeners() {
+    // Master Data: Manufacturer & Plant form and context listeners
+    safeAddListener("manufacturer-form", "submit", handleManufacturerSaveSubmit);
+    safeAddListener("mfg-cancel-btn", "click", () => {
+        resetManufacturerForm();
+    });
+    safeAddListener("sub-add-manufacturer", "click", () => {
+        resetManufacturerForm();
+    });
+    safeAddListener("btn-mfg-prefix-info", "click", () => {
+        const helpEl = document.getElementById("mfg-prefix-help");
+        if (helpEl) helpEl.classList.toggle("hidden");
+    });
+    safeAddListener("mfg-prefix-input", "input", (e) => {
+        e.target.value = e.target.value.replace(/\D/g, "").slice(0, 12);
+    });
+
+    safeAddListener("plant-form", "submit", handlePlantSaveSubmit);
+    safeAddListener("plant-cancel-btn", "click", () => {
+        resetPlantForm();
+    });
+    safeAddListener("sub-add-plant", "click", () => {
+        resetPlantForm();
+    });
+
+    // Contextual Manufacturer -> Plant cascading across Products, GTIN & Batch
+    safeAddListener("prod-manufacturer", "change", (e) => {
+        const mfgVal = e.target.value;
+        const prodPlantEl = document.getElementById("prod-plant");
+        syncPlantSelect(prodPlantEl, mfgVal, "", {
+            activeOnly: currentProductFormMode !== "EDIT",
+            showAllWhenNoMfg: true
+        });
+        updateProductMasterContext();
+    });
+    safeAddListener("prod-plant", "change", updateProductMasterContext);
+    safeAddListener("prod-gtin", "input", updateProductMasterContext);
+    safeAddListener("prod-codeprovider", "change", updateProductMasterContext);
+
+    safeAddListener("filt-prod-mfg", "change", (e) => {
+        syncPlantSelect(document.getElementById("filt-prod-plant"), e.target.value, "", {
+            activeOnly: false,
+            placeholder: "-- Select Plant --",
+            disablePlaceholder: false,
+            showAllWhenNoMfg: true
+        });
+    });
+
+    safeAddListener("gtin-manufacturer", "change", (e) => {
+        syncPlantSelect(document.getElementById("gtin-plant"), e.target.value, "", {
+            activeOnly: currentGtinFormMode !== "EDIT",
+            showAllWhenNoMfg: true
+        });
+    });
+
+    safeAddListener("filt-gtin-mfg", "change", (e) => {
+        syncPlantSelect(document.getElementById("filt-gtin-plant"), e.target.value, "", {
+            activeOnly: false,
+            placeholder: "-- Select Plant --",
+            disablePlaceholder: false,
+            showAllWhenNoMfg: true
+        });
+    });
+
+    safeAddListener("batch-manufacturer", "change", (e) => {
+        syncPlantSelect(document.getElementById("batch-plant"), e.target.value, "", {
+            activeOnly: true,
+            showAllWhenNoMfg: true
+        });
+    });
+
     // Product setup authority changer
     safeAddListener("prod-regulatory", "change", (e) => {
         toggleAuthorityPanels(e.target.value);

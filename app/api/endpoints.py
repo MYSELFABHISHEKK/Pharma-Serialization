@@ -9,6 +9,10 @@ from sqlalchemy.orm import Session
 from sqlalchemy import text, desc
 
 from app.models.product import ProductCreate, ProductResponse
+from app.models.master import (
+    ManufacturerCreate, ManufacturerUpdate, ManufacturerResponse,
+    PlantCreate, PlantUpdate, PlantResponse
+)
 from app.models.batch import BatchCreate, BatchResponse, BatchMasterCreate, BatchReconcileRequest, BatchSummaryResponse
 from app.models.serial import SerialResponse, SerialStatusUpdate
 from app.models.sgtin import SGTINGenerateRequest
@@ -21,6 +25,7 @@ from app.models.line import (
 from app.models.code_pool import CodePoolImportRequest, CodePoolStatsResponse
 
 from app.repositories.product_repository import ProductRepository
+from app.repositories.master_repository import MasterRepository
 from app.repositories.batch_repository import BatchRepository
 from app.repositories.serial_repository import SerialRepository
 from app.repositories.sgtin_repository import SGTINRepository
@@ -224,6 +229,94 @@ def list_products(
     current_user: User = Depends(require_permission("products", "view"))
 ):
     return ProductRepository.list_all(db)
+
+# ----------------- Manufacturer & Plant Master Endpoints -----------------
+@router.get("/manufacturers", response_model=List[ManufacturerResponse], tags=["Masters"])
+def list_manufacturers(
+    active_only: bool = Query(default=False),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    return MasterRepository.list_manufacturers(db, active_only=active_only)
+
+@router.post("/manufacturers", response_model=ManufacturerResponse, tags=["Masters"])
+def create_manufacturer(
+    manufacturer: ManufacturerCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("user_management", "create"))
+):
+    try:
+        return MasterRepository.create_manufacturer(db, manufacturer, performed_by=current_user.username)
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.put("/manufacturers/{manufacturer_id}", response_model=ManufacturerResponse, tags=["Masters"])
+def update_manufacturer(
+    manufacturer_id: str,
+    manufacturer: ManufacturerUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("user_management", "edit"))
+):
+    try:
+        updated = MasterRepository.update_manufacturer(db, manufacturer_id, manufacturer, performed_by=current_user.username)
+        if not updated:
+            raise HTTPException(status_code=404, detail="Manufacturer not found.")
+        return updated
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.get("/plants", response_model=List[PlantResponse], tags=["Masters"])
+def list_plants(
+    manufacturer_id: Optional[str] = Query(default=None),
+    manufacturer_name: Optional[str] = Query(default=None),
+    active_only: bool = Query(default=False),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    return MasterRepository.list_plants(
+        db,
+        manufacturer_id=manufacturer_id,
+        manufacturer_name=manufacturer_name,
+        active_only=active_only
+    )
+
+@router.post("/plants", response_model=PlantResponse, tags=["Masters"])
+def create_plant(
+    plant: PlantCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("user_management", "create"))
+):
+    try:
+        return MasterRepository.create_plant(db, plant, performed_by=current_user.username)
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.put("/plants/{plant_id}", response_model=PlantResponse, tags=["Masters"])
+def update_plant(
+    plant_id: str,
+    plant: PlantUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_permission("user_management", "edit"))
+):
+    try:
+        updated = MasterRepository.update_plant(db, plant_id, plant, performed_by=current_user.username)
+        if not updated:
+            raise HTTPException(status_code=404, detail="Plant not found.")
+        return updated
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 # ----------------- GTIN Store Endpoints -----------------
 @router.post("/gtin-store", response_model=GTINStoreResponse, tags=["GTIN Store"])

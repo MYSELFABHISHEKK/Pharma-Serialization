@@ -9,7 +9,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <title>BT SN Portal | Serialization & Track Trace</title>
     <!-- Offline Plant Intranet Ready Font Stack (No External Google Fonts Dependency) -->
-    <link rel="stylesheet" href="/static/style.css?v=20261231_05">
+    <link rel="stylesheet" href="/static/style.css?v=20270102_01">
 </head>
 <body>
     <header class="site-header">
@@ -149,8 +149,10 @@
                 <div class="portal-nav-dropdown-content" role="menu" aria-label="Masters menu">
                     <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-users" id="nav-btn-users">1. User Management</button>
                     <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-roles" id="nav-btn-roles">2. Roles and Privileges</button>
-                    <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-sn-import" id="sub-import-sn">3. Import S/N</button>
-                    <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-line-io" id="sub-add-io">4. Add I/O</button>
+                    <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-manufacturer" id="sub-add-manufacturer">3. Add Manufacturer</button>
+                    <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-plant" id="sub-add-plant">4. Add Plant</button>
+                    <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-sn-import" id="sub-import-sn">5. Import S/N</button>
+                    <button type="button" class="portal-nav-sub-btn" role="menuitem" data-view="view-line-io" id="sub-add-io">6. Add I/O</button>
                 </div>
             </div>
         </nav>
@@ -336,6 +338,7 @@
                                             <option value="TEST PHARMA">TEST PHARMA</option>
                                             <option value="TEST PHARMA DGFT">TEST PHARMA DGFT</option>
                                         </select>
+                                        <small class="hint master-context-hint hidden" id="prod-mfg-context-hint"></small>
                                     </div>
                                     <div class="form-group flex-1">
                                         <label for="prod-plant">Plant *</label>
@@ -344,6 +347,7 @@
                                             <option value="TESTPLANT">TESTPLANT</option>
                                             <option value="TESTPLANT_DGFT">TESTPLANT_DGFT</option>
                                         </select>
+                                        <small class="hint master-context-hint hidden" id="prod-plant-context-hint"></small>
                                     </div>
                                     <div class="form-group flex-1">
                                         <label for="prod-marketinglevel">Marketing Level *</label>
@@ -430,6 +434,7 @@
                                     <div class="form-group flex-1">
                                         <label for="prod-gtin">GTIN (Global Trade Item Number) *</label>
                                         <input type="text" id="prod-gtin" placeholder="08901072000534" maxlength="14" required autocomplete="off">
+                                        <small class="hint master-context-hint hidden" id="prod-gtin-prefix-hint"></small>
                                     </div>
                                 </div>
 
@@ -2101,6 +2106,114 @@
                     </div>
                 </div>
 
+                <!-- 15. ADD MANUFACTURER VIEW (MASTERS -> 3. ADD MANUFACTURER) -->
+                <div class="portal-view hidden" id="view-manufacturer">
+                    <div class="card manage-master-form-card">
+                        <div class="card-header manage-master-header">
+                            <div>
+                                <h3 id="mfg-form-title">Add Manufacturer</h3>
+                                <p>Register pharmaceutical manufacturing organizations and GS1 Company Prefixes.</p>
+                            </div>
+                        </div>
+                        <form id="manufacturer-form" class="card-body" novalidate>
+                            <div class="mandatory-alert">
+                                <span class="info-icon">ℹ</span> Fields marked with <span class="required-star">*</span> are mandatory.
+                            </div>
+                            <div class="form-section-panel">
+                                <h4>Manufacturer Details</h4>
+                                <div class="form-row">
+                                    <div class="form-group flex-1">
+                                        <label for="mfg-id-input">Manufacturer ID <span class="required-star">*</span></label>
+                                        <input type="text" id="mfg-id-input" placeholder="Enter Manufacturer ID" maxlength="64" required autocomplete="off">
+                                    </div>
+                                    <div class="form-group flex-1">
+                                        <label for="mfg-name-input">Manufacturer Name <span class="required-star">*</span></label>
+                                        <input type="text" id="mfg-name-input" placeholder="Enter Manufacturer Name" maxlength="150" required autocomplete="off">
+                                    </div>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group flex-1">
+                                        <label for="mfg-prefix-input">Company Prefix <span class="required-star">*</span></label>
+                                        <div class="input-with-info">
+                                            <input type="text" id="mfg-prefix-input" placeholder="Enter Company Prefix" maxlength="12" inputmode="numeric" required autocomplete="off">
+                                            <button type="button" class="info-icon-btn" id="btn-mfg-prefix-info" title="GS1 Company Prefix (4-12 numeric digits assigned to the manufacturer for GTIN/SGTIN generation)" aria-label="Company Prefix Info">i</button>
+                                        </div>
+                                        <small class="hint hidden" id="mfg-prefix-help">GS1 Company Prefix (4–12 digits) uniquely identifies your organization across GS1 GTIN, SGTIN, and SSCC barcodes.</small>
+                                    </div>
+                                    <div class="form-group flex-1">
+                                        <label>Status <span class="required-star">*</span></label>
+                                        <div class="radio-group master-radio-group">
+                                            <label class="master-radio-option"><input type="radio" name="mfg-status" value="true" checked><span>Enabled</span></label>
+                                            <label class="master-radio-option"><input type="radio" name="mfg-status" value="false"><span>Disabled</span></label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-actions mt-3">
+                                <button type="submit" class="btn primary-btn" id="mfg-save-btn">Save</button>
+                                <button type="button" class="btn cancel-btn" id="mfg-cancel-btn">Cancel</button>
+                                <span class="form-message" id="mfg-message"></span>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- 16. ADD PLANT VIEW (MASTERS -> 4. ADD PLANT) -->
+                <div class="portal-view hidden" id="view-plant">
+                    <div class="card manage-master-form-card">
+                        <div class="card-header manage-master-header">
+                            <div>
+                                <h3 id="plant-form-title">Add Plant</h3>
+                                <p>Configure manufacturing site identity and physical plant address for a registered manufacturer.</p>
+                            </div>
+                        </div>
+                        <form id="plant-form" class="card-body" novalidate>
+                            <div class="mandatory-alert">
+                                <span class="info-icon">ℹ</span> Fields marked with <span class="required-star">*</span> are mandatory.
+                            </div>
+                            <div class="form-section-panel">
+                                <h4>Plant Details</h4>
+                                <div class="form-row">
+                                    <div class="form-group flex-1">
+                                        <label for="plant-mfg-select">Manufacturer <span class="required-star">*</span></label>
+                                        <select id="plant-mfg-select" required>
+                                            <option value="" disabled selected>-- Select Manufacturer --</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group flex-1">
+                                        <label for="plant-id-input">Plant ID / Code <span class="required-star">*</span></label>
+                                        <input type="text" id="plant-id-input" placeholder="Enter Plant ID (e.g. PLANT-01)" maxlength="64" required autocomplete="off">
+                                    </div>
+                                    <div class="form-group flex-1">
+                                        <label for="plant-name-input">Plant Name</label>
+                                        <input type="text" id="plant-name-input" placeholder="Enter Plant Name (Optional)" maxlength="150" autocomplete="off">
+                                    </div>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group flex-1">
+                                        <label for="plant-address-input">Plant Address <span class="required-star">*</span></label>
+                                        <textarea id="plant-address-input" rows="3" placeholder="Enter Plant Address" required></textarea>
+                                    </div>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group flex-1">
+                                        <label>Status <span class="required-star">*</span></label>
+                                        <div class="radio-group master-radio-group">
+                                            <label class="master-radio-option"><input type="radio" name="plant-status" value="true" checked><span>Enabled</span></label>
+                                            <label class="master-radio-option"><input type="radio" name="plant-status" value="false"><span>Disabled</span></label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-actions mt-3">
+                                <button type="submit" class="btn primary-btn" id="plant-save-btn">Save</button>
+                                <button type="button" class="btn cancel-btn" id="plant-cancel-btn">Cancel</button>
+                                <span class="form-message" id="plant-message"></span>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
             </div>
         </section>
 
@@ -2660,6 +2773,6 @@
         }
     };
     </script>
-    <script src="/static/app.js?v=20261231_01"></script>
+    <script src="/static/app.js?v=20261231_02"></script>
 </body>
 </html>
